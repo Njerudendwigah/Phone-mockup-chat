@@ -1,0 +1,3552 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#007bff" />
+    <meta name="description" content="Create stunning phone mockup content with animations and export to social media formats" />
+    <title>Creator Notes — Advanced Full Feature</title>
+    
+
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.12.7/dist/umd/ffmpeg.js"></script>
+    <script src="https://unpkg.com/@ffmpeg/util@0.12.1/dist/umd/util.js"></script>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      
+      /* Responsive Design */
+      @media (max-width: 768px) {
+        .wrap {
+          flex-direction: column;
+          height: auto;
+          min-height: 100vh;
+        }
+        
+        .panel {
+          width: 100%;
+          height: auto;
+          max-height: none;
+          overflow: visible;
+          padding: 12px;
+        }
+        
+        .device {
+          width: 280px;
+          height: 560px;
+          margin: 20px auto;
+        }
+        
+        .toolbar {
+          flex-wrap: wrap;
+          gap: 6px;
+          padding: 8px;
+        }
+        
+        .toolbar .sbtn {
+          min-width: 40px;
+          height: 36px;
+          font-size: 12px;
+        }
+        
+        .card {
+          margin-bottom: 12px;
+        }
+        
+        .row {
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        
+        .notes-controls {
+          flex-direction: column;
+          gap: 12px;
+        }
+        
+        .notes-controls > div {
+          width: 100%;
+          justify-content: center;
+        }
+        
+        #notesList {
+          max-height: 200px;
+        }
+        
+        .note-card {
+          padding: 8px;
+          font-size: 14px;
+        }
+        
+        .work-editor {
+          min-height: 200px;
+          font-size: 16px;
+        }
+        
+        .preview-inner {
+          padding: 12px;
+          font-size: 14px;
+        }
+        
+        .element {
+          min-width: 60px;
+          min-height: 30px;
+        }
+        
+        .element .resize-br {
+          width: 12px;
+          height: 12px;
+        }
+        
+        /* Mobile-specific adjustments */
+        .mobile-hidden {
+          display: none;
+        }
+        
+        .mobile-full {
+          width: 100%;
+        }
+        
+        .mobile-stack {
+          flex-direction: column;
+        }
+        
+        .mobile-center {
+          text-align: center;
+        }
+        
+        /* Mobile menu functionality */
+        .panel {
+          position: relative;
+          transition: transform 0.3s ease;
+        }
+        
+        .panel.mobile-menu-open {
+          transform: translateX(0);
+          z-index: 1000;
+        }
+        
+        .panel:not(.mobile-menu-open) {
+          transform: translateX(-100%);
+        }
+        
+        .panel.mobile-menu-open::before {
+          content: '';
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(0, 0, 0, 0.5);
+          z-index: -1;
+        }
+        
+        #mobileMenuToggle {
+          display: block !important;
+          position: fixed;
+          top: 10px;
+          right: 10px;
+          z-index: 1001;
+        }
+      }
+      
+      /* Hide hamburger menu on larger screens */
+      @media (min-width: 769px) {
+        #mobileMenuToggle {
+          display: none !important;
+        }
+        
+        .panel {
+          transform: translateX(0) !important;
+        }
+      }
+      
+      @media (max-width: 480px) {
+        .device {
+          width: 240px;
+          height: 480px;
+        }
+        
+        .toolbar {
+          padding: 6px;
+        }
+        
+        .toolbar .sbtn {
+          min-width: 36px;
+          height: 32px;
+          font-size: 11px;
+        }
+        
+        .card {
+          padding: 8px;
+        }
+        
+        .work-editor {
+          min-height: 150px;
+          font-size: 14px;
+        }
+        
+        .preview-inner {
+          padding: 8px;
+          font-size: 12px;
+        }
+        
+        .element {
+          min-width: 50px;
+          min-height: 25px;
+        }
+      }
+      
+      @media (min-width: 1200px) {
+        .wrap {
+          max-width: 1400px;
+          margin: 0 auto;
+        }
+        
+        .panel {
+          width: 400px;
+        }
+        
+        .device {
+          width: 350px;
+          height: 700px;
+        }
+      }
+      
+      /* Touch-friendly interactions */
+      @media (hover: none) and (pointer: coarse) {
+        .sbtn, .btn {
+          min-height: 44px;
+          padding: 12px 16px;
+        }
+        
+        .element {
+          min-height: 44px;
+        }
+        
+        .element .resize-br {
+          width: 20px;
+          height: 20px;
+        }
+        
+        .toolbar input[type="range"] {
+          height: 44px;
+        }
+        
+        .toolbar select {
+          height: 44px;
+          font-size: 16px;
+        }
+      }
+      body {
+        font-family: Inter, system-ui, sans-serif;
+        background: #eef1f6;
+        color: #111;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+      }
+      .wrap {
+        display: flex;
+        gap: 20px;
+        width: 100%;
+        max-width: 1200px;
+        padding: 12px;
+        flex-wrap: wrap;
+      }
+      .panel {
+        flex: 1;
+        min-width: 500px;
+      }
+      .previewCol {
+        width: 420px;
+        min-width: 360px;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+      }
+      .card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 12px;
+        box-shadow: 0 12px 30px rgba(10, 20, 30, 0.06);
+        margin-bottom: 12px;
+      }
+      .title {
+        font-weight: 800;
+        margin-bottom: 8px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .btn {
+        background: #0b84ff;
+        color: #fff;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      .btn.ghost {
+        background: transparent;
+        color: #111;
+        border: 1px solid rgba(0, 0, 0, 0.06);
+      }
+      .sbtn {
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: none;
+        background: rgba(0, 0, 0, 0.06);
+        cursor: pointer;
+      }
+      .work-editor {
+        min-height: 260px;
+        border-radius: 8px;
+        padding: 12px;
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        background: #fff;
+        overflow: auto;
+        white-space: pre-wrap;
+        line-height: 1.6;
+      }
+      .work-editor img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+      }
+      .note-card {
+        background: #fff;
+        padding: 8px;
+        border-radius: 10px;
+        box-shadow: 0 8px 18px rgba(10, 20, 30, 0.04);
+        cursor: pointer;
+        margin-bottom: 8px;
+      }
+      .note-card.active {
+        outline: 2px solid rgba(11, 132, 255, 0.16);
+      }
+      .device-wrap {
+        width: 420px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      .device {
+        width: 390px;
+        height: 844px;
+        border-radius: 48px;
+        position: relative;
+        overflow: visible;
+        background: linear-gradient(180deg, #0b1320, #07101a);
+        box-shadow: 0 40px 80px rgba(0, 0, 0, 0.45);
+      }
+      .device::before {
+        content: "";
+        position: absolute;
+        inset: 6px;
+        border-radius: 44px;
+        background: linear-gradient(180deg, #0d1116, #04060a);
+        z-index: 0;
+        pointer-events: none;
+      }
+      .notch {
+        position: absolute;
+        left: 50%;
+        top: 8px;
+        transform: translateX(-50%);
+        width: 160px;
+        height: 26px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.06);
+        box-shadow: inset 0 -2px 6px rgba(0, 0, 0, 0.6);
+        z-index: 70;
+      }
+      .side-button {
+        position: absolute;
+        width: 4px;
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 4px;
+      }
+      .side-button.left {
+        left: 6px;
+        top: 120px;
+        height: 36px;
+      }
+      .side-button.right {
+        right: 6px;
+        top: 140px;
+        height: 80px;
+      }
+      .hardware-row {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 12px;
+        display: flex;
+        gap: 12px;
+        z-index: 70;
+      }
+      .btn-circle {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.12);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      }
+      .screen {
+        position: absolute;
+        left: 16px;
+        top: 18px;
+        width: 358px;
+        height: 808px;
+        border-radius: 36px;
+        overflow: hidden;
+        z-index: 50;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+      .status {
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px;
+        font-weight: 700;
+        color: #111;
+        font-size: 13px;
+        pointer-events: none;
+      }
+      .preview-inner {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        position: relative;
+      }
+      .preview-note {
+        flex: 1;
+        border-radius: 12px;
+        padding: 18px;
+        background: rgba(255, 255, 255, 0.95);
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+        position: relative;
+      }
+      .preview-note img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+      }
+      .preview-caption {
+        padding: 10px 12px;
+        border-top: 1px solid rgba(0, 0, 0, 0.03);
+        font-size: 13px;
+        color: #444;
+      }
+      .preview-watermark {
+        position: absolute;
+        right: 14px;
+        bottom: 18px;
+        z-index: 80;
+        background: rgba(255, 255, 255, 0.9);
+        padding: 6px 8px;
+        border-radius: 8px;
+        font-weight: 700;
+        pointer-events: none;
+        color: #111;
+        transition: opacity 0.2s ease;
+      }
+      /* NEW: draggable elements inside preview */
+      .element {
+        position: absolute;
+        cursor: move;
+        border: 1px dashed transparent;
+        padding: 2px;
+        min-width: 30px;
+        min-height: 30px;
+      }
+      .element.selected {
+        border-color: #0b84ff;
+      }
+      .element.resizable {
+        position: absolute;
+      }
+      .element .resize-br {
+        position: absolute;
+        right: -6px;
+        bottom: -6px;
+        width: 12px;
+        height: 12px;
+        background: #0b84ff;
+        border-radius: 2px;
+        cursor: se-resize;
+        box-shadow: 0 0 0 2px #fff;
+      }
+      /* Export helpers to avoid white halos */
+      .export-mode {
+        position: fixed;
+        left: -10000px;
+        top: -10000px;
+      }
+      .export-mode.device {
+        box-shadow: none;
+      }
+
+      /* Background Effects */
+      .bg-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      }
+
+      .bg-wood {
+        background: 
+          radial-gradient(circle at 20% 50%, rgba(139, 69, 19, 0.3) 0%, transparent 50%),
+          radial-gradient(circle at 80% 20%, rgba(160, 82, 45, 0.3) 0%, transparent 50%),
+          radial-gradient(circle at 40% 80%, rgba(101, 67, 33, 0.3) 0%, transparent 50%),
+          linear-gradient(45deg, #8B4513 0%, #A0522D 25%, #D2691E 50%, #CD853F 75%, #DEB887 100%);
+        background-size: 200px 200px, 300px 300px, 150px 150px, 100% 100%;
+        position: relative;
+      }
+
+      .bg-wood::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: 
+          repeating-linear-gradient(
+            90deg,
+            transparent,
+            transparent 2px,
+            rgba(0,0,0,0.1) 2px,
+            rgba(0,0,0,0.1) 4px
+          ),
+          repeating-linear-gradient(
+            0deg,
+            transparent,
+            transparent 2px,
+            rgba(0,0,0,0.05) 2px,
+            rgba(0,0,0,0.05) 4px
+          );
+        pointer-events: none;
+      }
+
+      .bg-marble {
+        background: 
+          radial-gradient(circle at 30% 30%, rgba(255,255,255,0.8) 0%, transparent 50%),
+          radial-gradient(circle at 70% 70%, rgba(200,200,200,0.6) 0%, transparent 50%),
+          radial-gradient(circle at 20% 80%, rgba(180,180,180,0.4) 0%, transparent 50%),
+          linear-gradient(135deg, #f5f5f5 0%, #e0e0e0 50%, #d0d0d0 100%);
+        background-size: 300px 300px, 400px 400px, 200px 200px, 100% 100%;
+        position: relative;
+      }
+
+      .bg-marble::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: 
+          linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%),
+          linear-gradient(-45deg, transparent 30%, rgba(0,0,0,0.05) 50%, transparent 70%);
+        pointer-events: none;
+      }
+
+      .bg-fabric {
+        background: 
+          radial-gradient(circle at 25% 25%, rgba(255,182,193,0.3) 0%, transparent 50%),
+          radial-gradient(circle at 75% 75%, rgba(255,192,203,0.2) 0%, transparent 50%),
+          linear-gradient(45deg, #ffe4e1 0%, #ffb6c1 25%, #ffc0cb 50%, #ffb6c1 75%, #ffe4e1 100%);
+        background-size: 150px 150px, 200px 200px, 100% 100%;
+        position: relative;
+      }
+
+      .bg-fabric::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: 
+          repeating-linear-gradient(
+            45deg,
+            transparent,
+            transparent 1px,
+            rgba(255,255,255,0.1) 1px,
+            rgba(255,255,255,0.1) 2px
+          );
+        pointer-events: none;
+      }
+
+      .bg-paper {
+        background: 
+          radial-gradient(circle at 20% 20%, rgba(250,235,215,0.8) 0%, transparent 50%),
+          radial-gradient(circle at 80% 80%, rgba(245,245,220,0.6) 0%, transparent 50%),
+          linear-gradient(135deg, #faf0e6 0%, #f5f5dc 50%, #f0e68c 100%);
+        background-size: 200px 200px, 300px 300px, 100% 100%;
+        position: relative;
+      }
+
+      .bg-paper::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: 
+          repeating-linear-gradient(
+            0deg,
+            transparent,
+            transparent 24px,
+            rgba(0,0,0,0.03) 24px,
+            rgba(0,0,0,0.03) 25px
+          );
+        pointer-events: none;
+      }
+
+      .bg-parallax {
+        background-attachment: fixed;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: cover;
+      }
+
+      /* Animation Keyframes */
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes fadeOut {
+        from { opacity: 1; }
+        to { opacity: 0; }
+      }
+      @keyframes flyInLeft {
+        from { transform: translateX(-100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+      @keyframes flyInRight {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+      @keyframes flyInTop {
+        from { transform: translateY(-100%); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+      @keyframes flyInBottom {
+        from { transform: translateY(100%); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+      @keyframes flyOutLeft {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(-100%); opacity: 0; }
+      }
+      @keyframes flyOutRight {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+      }
+      @keyframes flyOutTop {
+        from { transform: translateY(0); opacity: 1; }
+        to { transform: translateY(-100%); opacity: 0; }
+      }
+      @keyframes flyOutBottom {
+        from { transform: translateY(0); opacity: 1; }
+        to { transform: translateY(100%); opacity: 0; }
+      }
+      @keyframes zoomIn {
+        from { transform: scale(0); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+      }
+      @keyframes zoomOut {
+        from { transform: scale(1); opacity: 1; }
+        to { transform: scale(0); opacity: 0; }
+      }
+      @keyframes bounceIn {
+        0% { transform: scale(0.3); opacity: 0; }
+        50% { transform: scale(1.05); }
+        70% { transform: scale(0.9); }
+        100% { transform: scale(1); opacity: 1; }
+      }
+      @keyframes bounceOut {
+        0% { transform: scale(1); opacity: 1; }
+        20% { transform: scale(1.1); }
+        100% { transform: scale(0.3); opacity: 0; }
+      }
+      @keyframes spinIn {
+        from { transform: rotate(-180deg) scale(0); opacity: 0; }
+        to { transform: rotate(0deg) scale(1); opacity: 1; }
+      }
+      @keyframes spinOut {
+        from { transform: rotate(0deg) scale(1); opacity: 1; }
+        to { transform: rotate(180deg) scale(0); opacity: 0; }
+      }
+      @keyframes wipeInLeft {
+        from { clip-path: inset(0 100% 0 0); }
+        to { clip-path: inset(0 0% 0 0); }
+      }
+      @keyframes wipeInRight {
+        from { clip-path: inset(0 0% 0 100%); }
+        to { clip-path: inset(0 0% 0 0%); }
+      }
+      @keyframes wipeOutLeft {
+        from { clip-path: inset(0 0% 0 0); }
+        to { clip-path: inset(0 100% 0 0); }
+      }
+      @keyframes wipeOutRight {
+        from { clip-path: inset(0 0% 0 0); }
+        to { clip-path: inset(0 0% 0 100%); }
+      }
+      @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+      }
+      @keyframes bounce {
+        0%, 20%, 53%, 80%, 100% { transform: translateY(0); }
+        40%, 43% { transform: translateY(-30px); }
+        70% { transform: translateY(-15px); }
+        90% { transform: translateY(-4px); }
+      }
+      @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+        20%, 40%, 60%, 80% { transform: translateX(10px); }
+      }
+      @keyframes highlight {
+        0%, 100% { background-color: transparent; }
+        50% { background-color: rgba(255, 255, 0, 0.3); }
+      }
+      @keyframes grow {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.2); }
+      }
+      @keyframes shrink {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(0.8); }
+      }
+      @keyframes typewriter {
+        from { width: 0; }
+        to { width: 100%; }
+      }
+
+      /* Animation classes */
+      .animate-fadeIn { animation: fadeIn 1s ease-in-out; }
+      .animate-fadeOut { animation: fadeOut 1s ease-in-out; }
+      .animate-flyInLeft { animation: flyInLeft 1s ease-out; }
+      .animate-flyInRight { animation: flyInRight 1s ease-out; }
+      .animate-flyInTop { animation: flyInTop 1s ease-out; }
+      .animate-flyInBottom { animation: flyInBottom 1s ease-out; }
+      .animate-flyOutLeft { animation: flyOutLeft 1s ease-in; }
+      .animate-flyOutRight { animation: flyOutRight 1s ease-in; }
+      .animate-flyOutTop { animation: flyOutTop 1s ease-in; }
+      .animate-flyOutBottom { animation: flyOutBottom 1s ease-in; }
+      .animate-zoomIn { animation: zoomIn 1s ease-out; }
+      .animate-zoomOut { animation: zoomOut 1s ease-in; }
+      .animate-bounceIn { animation: bounceIn 1s ease-out; }
+      .animate-bounceOut { animation: bounceOut 1s ease-in; }
+      .animate-spinIn { animation: spinIn 1s ease-out; }
+      .animate-spinOut { animation: spinOut 1s ease-in; }
+      .animate-wipeInLeft { animation: wipeInLeft 1s ease-out; }
+      .animate-wipeInRight { animation: wipeInRight 1s ease-out; }
+      .animate-wipeOutLeft { animation: wipeOutLeft 1s ease-in; }
+      .animate-wipeOutRight { animation: wipeOutRight 1s ease-in; }
+      .animate-pulse { animation: pulse 2s infinite; }
+      .animate-bounce { animation: bounce 2s infinite; }
+      .animate-spin { animation: spin 2s linear infinite; }
+      .animate-shake { animation: shake 0.5s ease-in-out; }
+      .animate-highlight { animation: highlight 1s ease-in-out; }
+      .animate-grow { animation: grow 1s ease-in-out infinite; }
+      
+      /* Individual animated text styles */
+      .animated-text {
+        display: inline-block;
+        animation-fill-mode: both;
+      }
+      
+      .animated-text.animate-fadeIn { animation-name: fadeIn; }
+      .animated-text.animate-flyInLeft { animation-name: flyInLeft; }
+      .animated-text.animate-flyInRight { animation-name: flyInRight; }
+      .animated-text.animate-flyInTop { animation-name: flyInTop; }
+      .animated-text.animate-flyInBottom { animation-name: flyInBottom; }
+      .animated-text.animate-zoomIn { animation-name: zoomIn; }
+      .animated-text.animate-bounceIn { animation-name: bounceIn; }
+      .animated-text.animate-typewriter { animation-name: typewriter; }
+      .animated-text.animate-spinIn { animation-name: spinIn; }
+      .animated-text.animate-pulse { animation-name: pulse; }
+      .animated-text.animate-bounce { animation-name: bounce; }
+      .animated-text.animate-spin { animation-name: spin; }
+      .animated-text.animate-shake { animation-name: shake; }
+      .animated-text.animate-highlight { animation-name: highlight; }
+      .animated-text.animate-grow { animation-name: grow; }
+      .animated-text.animate-fadeOut { animation-name: fadeOut; }
+      .animated-text.animate-flyOutLeft { animation-name: flyOutLeft; }
+      .animated-text.animate-flyOutRight { animation-name: flyOutRight; }
+      .animated-text.animate-flyOutTop { animation-name: flyOutTop; }
+      .animated-text.animate-flyOutBottom { animation-name: flyOutBottom; }
+      .animated-text.animate-zoomOut { animation-name: zoomOut; }
+      .animated-text.animate-bounceOut { animation-name: bounceOut; }
+      .animated-text.animate-spinOut { animation-name: spinOut; }
+      .animate-shrink { animation: shrink 1s ease-in-out infinite; }
+      .animate-typewriter { 
+        overflow: hidden;
+        white-space: nowrap;
+        animation: typewriter 2s steps(40, end);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="panel">
+        <!-- Existing editor cards remain intact -->
+        <div class="card editor-full">
+          <div class="title">Creator Workspace</div>
+          <button id="mobileMenuToggle" style="display: none; position: fixed; top: 10px; right: 10px; background: #007bff; color: white; border: none; padding: 8px; border-radius: 4px; font-size: 12px; z-index: 1001;">☰ Menu</button>
+          <div
+            class="row notes-controls"
+            style="justify-content: space-between"
+          >
+            <div style="display: flex; gap: 8px; align-items: center">
+              <button id="newNoteBtn" class="btn">New</button>
+              <button id="saveBtn" class="btn ghost">Save</button>
+              <button id="duplicateBtn" class="sbtn">Duplicate</button>
+              <button id="deleteBtn" class="sbtn">Delete</button>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center">
+              <input
+                id="searchInput"
+                placeholder="Search notes..."
+                style="padding: 6px; border-radius: 8px; border: 1px solid #ddd"
+              />
+              <select
+                id="sortSel"
+                style="padding: 6px; border-radius: 8px; border: 1px solid #ddd"
+              >
+                <option value="recent">Most recent</option>
+                <option value="title">Title</option>
+                <option value="length">Length</option>
+              </select>
+            </div>
+          </div>
+          <div style="display: flex; gap: 12px; margin-top: 8px">
+            <div style="width: 32%; max-width: 180px">
+              <div
+                class="card"
+                style="padding: 8px; max-height: 480px; overflow: auto"
+                id="notesList"
+              ></div>
+            </div>
+            <div style="flex: 1">
+              <div class="toolbar">
+                <button class="sbtn" data-cmd="bold"><b>B</b></button>
+                <button class="sbtn" data-cmd="italic"><i>I</i></button>
+                <button class="sbtn" data-cmd="underline"><u>U</u></button>
+                <button class="sbtn" data-cmd="insertUnorderedList">
+                  &bull; List
+                </button>
+                <button class="sbtn" data-cmd="insertOrderedList">
+                  1. List
+                </button>
+                <button class="sbtn" data-cmd="justifyLeft">Left</button>
+                <button class="sbtn" data-cmd="justifyCenter">Center</button>
+                <button class="sbtn" data-cmd="justifyRight">Right</button>
+                <button class="sbtn" data-cmd="insertCode">Code</button>
+                <input type="color" data-cmd="foreColor" />
+                <input type="file" id="imgUpload" style="display: none" />
+                <button class="sbtn" id="insertImgBtn">Image</button>
+                <button class="sbtn" id="emojiBtn">😊</button>
+              </div>
+              <div class="toolbar" style="margin-top: 8px; flex-wrap: wrap; gap: 8px;">
+                <select id="contentAnimation" style="padding: 6px; border-radius: 8px; border: 1px solid #ddd; min-width: 120px;">
+                  <option value="none">No Animation</option>
+                  <option value="fadeIn">Fade In</option>
+                  <option value="flyInLeft">Fly In (Left)</option>
+                  <option value="flyInRight">Fly In (Right)</option>
+                  <option value="flyInTop">Fly In (Top)</option>
+                  <option value="flyInBottom">Fly In (Bottom)</option>
+                  <option value="zoomIn">Zoom In</option>
+                  <option value="bounceIn">Bounce In</option>
+                  <option value="typewriter">Typewriter</option>
+                  <option value="spinIn">Spin In</option>
+                  <option value="pulse">Pulse</option>
+                  <option value="bounce">Bounce</option>
+                  <option value="shake">Shake</option>
+                  <option value="highlight">Highlight</option>
+                </select>
+                <label style="display: flex; align-items: center; gap: 4px; font-size: 12px;">
+                  Duration
+                  <input id="contentAnimDuration" type="range" min="0.5" max="5" value="2" step="0.5" style="width: 60px;" />
+                  <span id="contentDurationValue">2s</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 4px; font-size: 12px;">
+                  Delay
+                  <input id="contentAnimDelay" type="range" min="0" max="3" value="0" step="0.5" style="width: 60px;" />
+                  <span id="contentDelayValue">0s</span>
+                </label>
+                <button class="sbtn" id="previewContentAnimBtn">🎬 Preview</button>
+                <button class="sbtn" id="applyContentAnimBtn">✨ Apply</button>
+                <button class="sbtn" id="clearAnimationsBtn">🗑️ Clear</button>
+              </div>
+              <div style="font-size: 11px; color: #666; margin-top: 4px; padding: 4px 8px; background: #f8f9fa; border-radius: 4px;">
+                💡 <strong>Tip:</strong> Select text in the editor above, then click Apply to animate specific words/sentences individually!
+              </div>
+              <div style="margin: 8px 0 6px">
+                <input
+                  id="titleInput"
+                  placeholder="Note title"
+                  style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #ddd; font-weight: 700"
+                />
+              </div>
+              <div style="margin: 8px 0 6px">
+                <input
+                  id="captionInput"
+                  placeholder="Write a caption..."
+                  style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #ddd"
+                />
+              </div>
+              <div
+                id="workEditor"
+                class="work-editor"
+                contenteditable="true"
+                spellcheck="true"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="title">Exports</div>
+          <div class="row">
+            <button id="downloadMockupBtn" class="btn">PNG Mockup</button>
+            <button id="downloadTikTokBtn" class="btn">TikTok 1080×1920</button>
+            <button id="downloadNoteOnlyBtn" class="btn ghost">
+              Note-only PNG
+            </button>
+            <button id="exportPdfBtn" class="btn ghost">PDF</button>
+            <button id="exportJsonBtn" class="btn ghost">Export JSON</button>
+            <input type="file" id="importJsonInput" class="hidden" />
+            <button id="importJsonBtn" class="btn ghost">Import JSON</button>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <label style="display:flex; align-items:center; gap:6px">
+              BG:
+              <input type="color" id="exportBgTop" value="#0b1320" />
+              <input type="color" id="exportBgBottom" value="#07101a" />
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; margin-left:12px">
+              <input type="checkbox" id="exportZeroMargin" />
+              Zero margin
+            </label>
+            <select id="exportPreset" style="padding:6px; border-radius:8px; border:1px solid #ddd; margin-left:auto">
+              <option value="tiktok">TikTok 1080×1920</option>
+              <option value="shorts">Shorts 1080×1920</option>
+              <option value="reels">Reels 1080×1920</option>
+              <option value="stories">Stories 1080×1920</option>
+              <option value="square">Square 1080×1080</option>
+              <option value="custom">Custom…</option>
+            </select>
+            <input id="exportW" type="number" min="320" value="1080" style="width:90px; padding:6px; border-radius:8px; border:1px solid #ddd" />
+            ×
+            <input id="exportH" type="number" min="320" value="1920" style="width:90px; padding:6px; border-radius:8px; border:1px solid #ddd" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="title">Display & Overlays</div>
+          <div class="row" style="margin-bottom: 8px">
+            <input
+              id="watermarkInput"
+              placeholder="Watermark text"
+              style="flex: 1; padding: 6px; border-radius: 8px; border: 1px solid #ddd"
+            />
+            <label style="display:flex; align-items:center; gap:6px">
+              <input type="checkbox" id="watermarkToggle" checked />
+              Show watermark
+            </label>
+          </div>
+          <div class="row" style="margin-bottom: 8px">
+            <input
+              id="timeInput"
+              placeholder="9:41 AM"
+              style="width: 140px; padding: 6px; border-radius: 8px; border: 1px solid #ddd"
+            />
+            <input
+              id="batteryInput"
+              type="number"
+              min="0"
+              max="100"
+              placeholder="100"
+              style="width: 100px; padding: 6px; border-radius: 8px; border: 1px solid #ddd"
+            />
+          </div>
+          <div class="row">
+            <button id="addTextOverlayBtn" class="sbtn">Add Text Overlay</button>
+            <input type="file" id="addImageOverlayFile" accept="image/*" style="display:none" />
+            <button id="addImageOverlayBtn" class="sbtn">Add Image Overlay</button>
+            <button id="resetOverlaysBtn" class="sbtn" style="margin-left: auto">Reset Overlays</button>
+          </div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <input
+              id="overlayTextInput"
+              placeholder="Selected text overlay content"
+              style="flex:1; padding:6px; border-radius:8px; border:1px solid #ddd"
+            />
+            <button id="deleteSelectedOverlayBtn" class="sbtn">Delete Selected</button>
+            <button id="duplicateSelectedOverlayBtn" class="sbtn">Duplicate</button>
+          </div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <label style="display:flex; align-items:center; gap:6px">Opacity
+              <input id="overlayOpacityInput" type="range" min="0" max="1" step="0.05" value="1" />
+            </label>
+            <label style="display:flex; align-items:center; gap:6px">Rotate°
+              <input id="overlayRotateInput" type="number" value="0" style="width:90px; padding:6px; border-radius:8px; border:1px solid #ddd" />
+            </label>
+            <label style="display:flex; align-items:center; gap:6px">
+              <input type="checkbox" id="snapToGridToggle" />
+              Snap to grid
+            </label>
+          </div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <label style="display:flex; align-items:center; gap:6px">Font
+              <select id="overlayFontSelect" style="padding:6px; border-radius:8px; border:1px solid #ddd">
+                <option value="Arial">Arial</option>
+                <option value="Helvetica">Helvetica</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Times New Roman">Times New Roman</option>
+                <option value="Courier New">Courier New</option>
+                <option value="Verdana">Verdana</option>
+                <option value="Impact">Impact</option>
+                <option value="Comic Sans MS">Comic Sans MS</option>
+              </select>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px">Size
+              <input id="overlayFontSizeInput" type="range" min="8" max="72" value="16" style="width:80px" />
+              <span id="fontSizeValue">16px</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px">Align
+              <select id="overlayTextAlign" style="padding:6px; border-radius:8px; border:1px solid #ddd">
+                <option value="left">Left</option>
+                <option value="center">Center</option>
+                <option value="right">Right</option>
+                <option value="justify">Justify</option>
+              </select>
+            </label>
+          </div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <label style="display:flex; align-items:center; gap:6px">Shadow
+              <input id="overlayTextShadow" type="checkbox" />
+            </label>
+            <label style="display:flex; align-items:center; gap:6px">Stroke
+              <input id="overlayTextStroke" type="checkbox" />
+            </label>
+            <label style="display:flex; align-items:center; gap:6px">Gradient
+              <input id="overlayTextGradient" type="checkbox" />
+            </label>
+          </div>
+          <div class="card" style="margin-top:8px">
+            <div class="title">Layers</div>
+            <div id="layersList" style="max-height:220px; overflow:auto"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="title">Export</div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <select id="exportFormat" style="flex:1; padding:6px; border-radius:8px; border:1px solid #ddd">
+              <option value="image">Static Image</option>
+              <option value="mp4">Animated MP4</option>
+            </select>
+          </div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <select id="exportBgType" style="flex:1; padding:6px; border-radius:8px; border:1px solid #ddd">
+              <option value="gradient">Gradient</option>
+              <option value="solid">Solid Color</option>
+              <option value="wood">Wood Texture</option>
+              <option value="marble">Marble</option>
+              <option value="fabric">Fabric</option>
+              <option value="paper">Paper</option>
+              <option value="current">Use Current App BG</option>
+              <option value="none">No Background</option>
+            </select>
+          </div>
+          <div class="row" style="margin-top:8px; gap: 8px" id="exportBgControls">
+            <input id="exportBgTop" type="color" value="#1a1a1a" style="width:60px; height:40px; border:none; border-radius:8px" />
+            <input id="exportBgBottom" type="color" value="#2d2d2d" style="width:60px; height:40px; border:none; border-radius:8px" />
+            <label style="display:flex; align-items:center; gap:6px">
+              <input type="checkbox" id="exportZeroMargin" />
+              Zero margin
+            </label>
+            <label style="display:flex; align-items:center; gap:6px">
+              <input type="checkbox" id="exportFullVisible" checked />
+              Show full mockup
+            </label>
+          </div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <select id="exportPreset" style="flex:1; padding:6px; border-radius:8px; border:1px solid #ddd">
+              <option value="1080x1920">TikTok (1080x1920)</option>
+              <option value="1080x1080">Instagram Square (1080x1080)</option>
+              <option value="1080x1350">Instagram Portrait (1080x1350)</option>
+              <option value="1920x1080">Landscape (1920x1080)</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <input id="exportW" type="number" placeholder="Width" value="1080" style="flex:1; padding:6px; border-radius:8px; border:1px solid #ddd" />
+            <input id="exportH" type="number" placeholder="Height" value="1920" style="flex:1; padding:6px; border-radius:8px; border:1px solid #ddd" />
+          </div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <select id="exportFormat" style="flex:1; padding:6px; border-radius:8px; border:1px solid #ddd">
+              <option value="png">PNG</option>
+              <option value="jpg">JPG</option>
+              <option value="webp">WebP</option>
+            </select>
+            <select id="exportQuality" style="flex:1; padding:6px; border-radius:8px; border:1px solid #ddd">
+              <option value="1">High Quality</option>
+              <option value="0.8">Medium Quality</option>
+              <option value="0.6">Low Quality</option>
+            </select>
+          </div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <button id="downloadMockupBtn2" class="sbtn">Download Mockup</button>
+            <button id="downloadTikTokBtn2" class="sbtn">TikTok 1080x1920</button>
+            <button id="downloadTikTokVideoBtn" class="sbtn">TikTok Video</button>
+            <button id="exportMP4Btn" class="sbtn">Export MP4</button>
+            <button id="batchExportBtn" class="sbtn">Export All</button>
+          </div>
+        </div>
+
+
+        <div class="card">
+          <div class="title">Templates</div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <button id="quoteTemplateBtn" class="sbtn">Quote Template</button>
+            <button id="ctaTemplateBtn" class="sbtn">CTA Template</button>
+            <button id="storyTemplateBtn" class="sbtn">Story Template</button>
+          </div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <button id="minimalTemplateBtn" class="sbtn">Minimal</button>
+            <button id="boldTemplateBtn" class="sbtn">Bold</button>
+            <button id="elegantTemplateBtn" class="sbtn">Elegant</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="title">Background</div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <select id="backgroundSelect" style="flex:1; padding:6px; border-radius:8px; border:1px solid #ddd">
+              <option value="gradient">Gradient</option>
+              <option value="wood">Wood Texture</option>
+              <option value="marble">Marble</option>
+              <option value="fabric">Fabric</option>
+              <option value="paper">Paper</option>
+              <option value="custom">Custom Color</option>
+            </select>
+          </div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <input id="customBgColor" type="color" value="#f0f0f0" style="width:60px; height:40px; border:none; border-radius:8px" />
+            <label style="display:flex; align-items:center; gap:6px">
+              <input type="checkbox" id="bgParallax" />
+              Parallax effect
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="title">Content Management</div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <input id="noteTags" placeholder="Tags (comma separated)" style="flex:1; padding:6px; border-radius:8px; border:1px solid #ddd" />
+            <button id="toggleFavoriteBtn" class="sbtn">⭐</button>
+          </div>
+          <div class="row" style="margin-top:8px; gap: 8px">
+            <button id="undoBtn" class="sbtn">↶ Undo</button>
+            <button id="redoBtn" class="sbtn">↷ Redo</button>
+            <button id="clearAllBtn" class="sbtn">Clear All</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="title">Brand Kits</div>
+          <div class="row" style="gap:8px; margin-bottom:8px">
+            <input id="brandName" placeholder="Kit name" style="flex:1; padding:6px; border-radius:8px; border:1px solid #ddd" />
+            <button id="saveBrandBtn" class="sbtn">Save Kit</button>
+          </div>
+          <div class="row" style="gap:8px">
+            <select id="brandSelect" style="flex:1; padding:6px; border-radius:8px; border:1px solid #ddd"></select>
+            <button id="applyBrandBtn" class="sbtn">Apply</button>
+            <button id="deleteBrandBtn" class="sbtn">Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="previewCol">
+        <div class="device-wrap">
+          <div class="device">
+            <div class="notch"></div>
+            <div class="side-button left"></div>
+            <div class="side-button right"></div>
+            <div class="screen" id="screen">
+              <div class="status"><span id="statusTime">9:41 AM</span><span id="statusBattery">100%</span></div>
+              <div class="preview-inner">
+                <div id="previewNote" class="preview-note"></div>
+                <div id="previewCaption" class="preview-caption">
+                  Caption goes here...
+                </div>
+                <div id="previewWatermark" class="preview-watermark">
+                  © Creator
+                </div>
+              </div>
+            </div>
+            <div class="hardware-row">
+              <div class="btn-circle"></div>
+              <div class="btn-circle"></div>
+              <div class="btn-circle"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* ==================== STATE ==================== */
+      let notes = JSON.parse(localStorage.getItem("notes")) || [];
+      let activeId = null;
+      
+      // FFmpeg instance
+      let ffmpeg = null;
+      
+      // Initialize FFmpeg
+      async function initFFmpeg() {
+        if (ffmpeg) return ffmpeg;
+        
+        try {
+          const { FFmpeg } = FFmpegWASM;
+          const { fetchFile, toBlobURL } = FFmpegUtil;
+          
+          ffmpeg = new FFmpeg();
+          
+          // Load FFmpeg
+          const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';
+          await ffmpeg.load({
+            coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
+            wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+          });
+          
+          console.log('FFmpeg loaded successfully');
+          return ffmpeg;
+        } catch (error) {
+          console.error('Failed to load FFmpeg:', error);
+          throw error;
+        }
+      }
+      
+      const workEditor = document.getElementById("workEditor");
+      const previewNote = document.getElementById("previewNote");
+      const notesList = document.getElementById("notesList");
+      const previewCaption = document.getElementById("previewCaption");
+      const captionInput = document.getElementById("captionInput");
+      const titleInput = document.getElementById("titleInput");
+      const searchInput = document.getElementById("searchInput");
+      const sortSel = document.getElementById("sortSel");
+      const exportFormat = document.getElementById("exportFormat");
+      const exportBgType = document.getElementById("exportBgType");
+      const exportBgTop = document.getElementById("exportBgTop");
+      const exportBgBottom = document.getElementById("exportBgBottom");
+      const exportZeroMargin = document.getElementById("exportZeroMargin");
+      const exportFullVisible = document.getElementById("exportFullVisible");
+      const exportPreset = document.getElementById("exportPreset");
+      const exportW = document.getElementById("exportW");
+      const exportH = document.getElementById("exportH");
+      const contentAnimation = document.getElementById("contentAnimation");
+      const contentAnimDuration = document.getElementById("contentAnimDuration");
+      const contentDurationValue = document.getElementById("contentDurationValue");
+      const contentAnimDelay = document.getElementById("contentAnimDelay");
+      const contentDelayValue = document.getElementById("contentDelayValue");
+      const previewContentAnimBtn = document.getElementById("previewContentAnimBtn");
+      const applyContentAnimBtn = document.getElementById("applyContentAnimBtn");
+      const clearAnimationsBtn = document.getElementById("clearAnimationsBtn");
+      const exportMP4Btn = document.getElementById("exportMP4Btn");
+      const downloadTikTokVideoBtn = document.getElementById("downloadTikTokVideoBtn");
+      const downloadMockupBtn2 = document.getElementById("downloadMockupBtn2");
+      const downloadTikTokBtn2 = document.getElementById("downloadTikTokBtn2");
+      const watermarkInput = document.getElementById("watermarkInput");
+      const watermarkToggle = document.getElementById("watermarkToggle");
+      const previewWatermark = document.getElementById("previewWatermark");
+      const timeInput = document.getElementById("timeInput");
+      const batteryInput = document.getElementById("batteryInput");
+      const statusTime = document.getElementById("statusTime");
+      const statusBattery = document.getElementById("statusBattery");
+      const addTextOverlayBtn = document.getElementById("addTextOverlayBtn");
+      const addImageOverlayBtn = document.getElementById("addImageOverlayBtn");
+      const addImageOverlayFile = document.getElementById("addImageOverlayFile");
+      const resetOverlaysBtn = document.getElementById("resetOverlaysBtn");
+      const overlayTextInput = document.getElementById("overlayTextInput");
+      const deleteSelectedOverlayBtn = document.getElementById("deleteSelectedOverlayBtn");
+      const duplicateSelectedOverlayBtn = document.getElementById("duplicateSelectedOverlayBtn");
+      const overlayOpacityInput = document.getElementById("overlayOpacityInput");
+      const overlayRotateInput = document.getElementById("overlayRotateInput");
+      const snapToGridToggle = document.getElementById("snapToGridToggle");
+      const overlayFontSelect = document.getElementById("overlayFontSelect");
+      const overlayFontSizeInput = document.getElementById("overlayFontSizeInput");
+      const fontSizeValue = document.getElementById("fontSizeValue");
+      const overlayTextAlign = document.getElementById("overlayTextAlign");
+      const overlayTextShadow = document.getElementById("overlayTextShadow");
+      const overlayTextStroke = document.getElementById("overlayTextStroke");
+      const overlayTextGradient = document.getElementById("overlayTextGradient");
+      const exportQuality = document.getElementById("exportQuality");
+      const batchExportBtn = document.getElementById("batchExportBtn");
+      const quoteTemplateBtn = document.getElementById("quoteTemplateBtn");
+      const ctaTemplateBtn = document.getElementById("ctaTemplateBtn");
+      const storyTemplateBtn = document.getElementById("storyTemplateBtn");
+      const minimalTemplateBtn = document.getElementById("minimalTemplateBtn");
+      const boldTemplateBtn = document.getElementById("boldTemplateBtn");
+      const elegantTemplateBtn = document.getElementById("elegantTemplateBtn");
+      const noteTags = document.getElementById("noteTags");
+      const toggleFavoriteBtn = document.getElementById("toggleFavoriteBtn");
+      const undoBtn = document.getElementById("undoBtn");
+      const redoBtn = document.getElementById("redoBtn");
+      const clearAllBtn = document.getElementById("clearAllBtn");
+      const backgroundSelect = document.getElementById("backgroundSelect");
+      const customBgColor = document.getElementById("customBgColor");
+      const bgParallax = document.getElementById("bgParallax");
+      const layersList = document.getElementById("layersList");
+      const brandName = document.getElementById("brandName");
+      const saveBrandBtn = document.getElementById("saveBrandBtn");
+      const brandSelect = document.getElementById("brandSelect");
+      const applyBrandBtn = document.getElementById("applyBrandBtn");
+      const deleteBrandBtn = document.getElementById("deleteBrandBtn");
+
+      // UI State
+      let searchQuery = "";
+      let sortMode = sortSel ? sortSel.value : "recent";
+      let actionHistory = [];
+      let historyIndex = -1;
+      let isRedoing = false;
+
+      /* ==================== UTIL ==================== */
+      function saveNotes() {
+        localStorage.setItem("notes", JSON.stringify(notes));
+      }
+      function updatePreview() {
+        const active = notes.find((n) => n.id === activeId);
+        if (active) {
+          previewNote.innerHTML = active.content;
+          previewCaption.textContent = active.caption || "Caption goes here...";
+          // Watermark
+          previewWatermark.textContent = active.watermarkText || "© Creator";
+          previewWatermark.style.opacity = active.showWatermark === false ? 0 : 1;
+          // Status bar
+          statusTime.textContent = active.timeText || "9:41 AM";
+          statusBattery.textContent = `${typeof active.batteryPct === 'number' ? active.batteryPct : 100}%`;
+          // Overlays
+          renderOverlays(active);
+          // Content animation - only apply if there are no individual text animations
+          const hasIndividualAnimations = previewNote.querySelectorAll('.animated-text').length > 0;
+          
+          if (!hasIndividualAnimations && active.contentAnimation && active.contentAnimation !== 'none') {
+            // Remove existing animations from content only
+            previewNote.classList.remove(...previewNote.classList.toString().split(' ').filter(cls => cls.startsWith('animate-')));
+            
+            // Apply animation only to the content area
+            applyContentAnimation(previewNote, active.contentAnimation, active.contentAnimDuration || 2, active.contentAnimDelay || 0);
+          } else if (!hasIndividualAnimations) {
+            // Remove animations if none selected and no individual animations
+            previewNote.classList.remove(...previewNote.classList.toString().split(' ').filter(cls => cls.startsWith('animate-')));
+            previewNote.style.opacity = '1';
+            previewNote.style.transform = 'scale(1)';
+          }
+          // If hasIndividualAnimations is true, do nothing - let individual animations work
+        }
+      }
+
+      let selectedOverlayIndex = null;
+
+      function renderOverlays(note) {
+        const container = document.querySelector('#screen .preview-inner');
+        // remove existing overlay elements
+        container.querySelectorAll('.element').forEach((el) => el.remove());
+        (note.overlays || []).forEach((ov, idx) => {
+          if (ov.hidden) return;
+          const el = document.createElement(ov.type === 'image' ? 'img' : 'div');
+          el.className = 'element';
+          el.style.left = (ov.x || 20) + 'px';
+          el.style.top = (ov.y || 20) + 'px';
+          el.style.zIndex = 120 + idx;
+          el.style.maxWidth = '300px';
+          const rotate = (ov.rotateDeg || 0);
+          const opacity = (typeof ov.opacity === 'number' ? ov.opacity : 1);
+          el.style.opacity = String(opacity);
+          el.style.transform = `rotate(${rotate}deg)`;
+          if (ov.type === 'text') {
+            el.textContent = ov.text || 'Text';
+            el.style.background = 'rgba(255,255,255,0.85)';
+            el.style.padding = '6px 8px';
+            el.style.borderRadius = '8px';
+            el.style.fontWeight = '700';
+            el.style.fontFamily = ov.fontFamily || 'Arial';
+            el.style.fontSize = (ov.fontSize || 16) + 'px';
+            el.style.textAlign = ov.textAlign || 'left';
+            if (ov.textShadow) {
+              el.style.textShadow = '2px 2px 4px rgba(0,0,0,0.5)';
+            }
+            if (ov.textStroke) {
+              el.style.webkitTextStroke = '1px #000';
+              el.style.webkitTextFillColor = 'transparent';
+            }
+            if (ov.textGradient) {
+              el.style.background = 'linear-gradient(45deg, #ff6b6b, #4ecdc4)';
+              el.style.webkitBackgroundClip = 'text';
+              el.style.webkitTextFillColor = 'transparent';
+            }
+          } else if (ov.type === 'image') {
+            el.src = ov.src;
+            el.style.width = (ov.w || 120) + 'px';
+            el.style.height = 'auto';
+            el.style.pointerEvents = 'auto';
+            el.classList.add('resizable');
+            const handle = document.createElement('div');
+            handle.className = 'resize-br';
+            el.appendChild(handle);
+            makeResizable(el, ov);
+          }
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectedOverlayIndex = idx;
+            container.querySelectorAll('.element').forEach((n) => n.classList.remove('selected'));
+            el.classList.add('selected');
+            if (overlayTextInput) overlayTextInput.value = ov.type === 'text' ? (ov.text || '') : '';
+            if (overlayOpacityInput) overlayOpacityInput.value = String(typeof ov.opacity === 'number' ? ov.opacity : 1);
+            if (overlayRotateInput) overlayRotateInput.value = String(ov.rotateDeg || 0);
+          });
+          makeDraggable(el, ov);
+          container.appendChild(el);
+        });
+        // clear selection if nothing
+        if (!note.overlays || note.overlays.length === 0) {
+          selectedOverlayIndex = null;
+          if (overlayTextInput) overlayTextInput.value = '';
+        }
+        renderLayersPanel(note);
+      }
+
+      function renderLayersPanel(note) {
+        if (!layersList) return;
+        layersList.innerHTML = '';
+        (note.overlays || []).slice().reverse().forEach((ov, revIdx) => {
+          const idx = (note.overlays.length - 1) - revIdx;
+          const row = document.createElement('div');
+          row.style.display = 'flex';
+          row.style.alignItems = 'center';
+          row.style.gap = '6px';
+          row.style.padding = '6px 8px';
+          row.style.border = '1px solid #eee';
+          row.style.borderRadius = '8px';
+          row.style.marginBottom = '6px';
+          const label = document.createElement('div');
+          label.style.flex = '1';
+          label.textContent = ov.type === 'image' ? 'Image' : (ov.text || 'Text');
+          const up = document.createElement('button'); up.className = 'sbtn'; up.textContent = 'Up';
+          const down = document.createElement('button'); down.className = 'sbtn'; down.textContent = 'Down';
+          const lock = document.createElement('button'); lock.className = 'sbtn'; lock.textContent = ov.locked ? 'Unlock' : 'Lock';
+          const hide = document.createElement('button'); hide.className = 'sbtn'; hide.textContent = ov.hidden ? 'Show' : 'Hide';
+          const rename = document.createElement('button'); rename.className = 'sbtn'; rename.textContent = 'Rename';
+          const del = document.createElement('button'); del.className = 'sbtn'; del.textContent = 'Delete';
+          up.onclick = () => { moveOverlay(note, idx, idx + 1); };
+          down.onclick = () => { moveOverlay(note, idx, idx - 1); };
+          lock.onclick = () => { ov.locked = !ov.locked; saveNotes(); updatePreview(); };
+          hide.onclick = () => { ov.hidden = !ov.hidden; saveNotes(); updatePreview(); };
+          rename.onclick = () => {
+            if (ov.type === 'text') {
+              const val = prompt('Text content', ov.text || '');
+              if (val != null) { ov.text = val; saveNotes(); updatePreview(); }
+            } else {
+              const val = prompt('Layer name', label.textContent);
+              if (val != null) { label.textContent = val; }
+            }
+          };
+          del.onclick = () => { note.overlays.splice(idx, 1); saveNotes(); updatePreview(); };
+          row.appendChild(label);
+          row.appendChild(up);
+          row.appendChild(down);
+          row.appendChild(lock);
+          row.appendChild(hide);
+          row.appendChild(rename);
+          row.appendChild(del);
+          layersList.appendChild(row);
+        });
+      }
+
+      function moveOverlay(note, from, to) {
+        if (to < 0 || to >= note.overlays.length) return;
+        const [item] = note.overlays.splice(from, 1);
+        note.overlays.splice(to, 0, item);
+        saveNotes();
+        updatePreview();
+      }
+
+      function makeResizable(el, ovRef) {
+        const handle = el.querySelector('.resize-br');
+        if (!handle) return;
+        let isResizing = false;
+        let startX = 0;
+        let startW = 0;
+        handle.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          isResizing = true;
+          startX = e.clientX;
+          startW = parseFloat(window.getComputedStyle(el).width);
+          el.classList.add('selected');
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (!isResizing) return;
+          const dx = e.clientX - startX;
+          const newW = Math.max(60, startW + dx);
+          el.style.width = newW + 'px';
+        });
+        window.addEventListener('mouseup', () => {
+          if (!isResizing) return;
+          isResizing = false;
+          const active = notes.find((n) => n.id === activeId);
+          if (active && ovRef) {
+            ovRef.w = parseFloat(el.style.width) || ovRef.w || 120;
+            saveNotes();
+          }
+        });
+      }
+
+      function makeDraggable(el, ovRef) {
+        let isDown = false;
+        let startX = 0;
+        let startY = 0;
+        let origX = 0;
+        let origY = 0;
+        el.addEventListener('mousedown', (e) => {
+          if (ovRef && ovRef.locked) return;
+          e.preventDefault();
+          isDown = true;
+          startX = e.clientX;
+          startY = e.clientY;
+          origX = parseFloat(el.style.left) || 0;
+          origY = parseFloat(el.style.top) || 0;
+          el.classList.add('selected');
+        });
+        
+        // Touch events for mobile
+        el.addEventListener('touchstart', (e) => {
+          if (ovRef && ovRef.locked) return;
+          e.preventDefault();
+          isDown = true;
+          const touch = e.touches[0];
+          startX = touch.clientX;
+          startY = touch.clientY;
+          origX = parseFloat(el.style.left) || 0;
+          origY = parseFloat(el.style.top) || 0;
+          el.classList.add('selected');
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (!isDown) return;
+          e.preventDefault();
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          let nx = origX + dx;
+          let ny = origY + dy;
+          // Snap to grid if enabled
+          if (snapToGridToggle && snapToGridToggle.checked) {
+            const gridSize = 20;
+            nx = Math.round(nx / gridSize) * gridSize;
+            ny = Math.round(ny / gridSize) * gridSize;
+          }
+          el.style.left = nx + 'px';
+          el.style.top = ny + 'px';
+        });
+        
+        window.addEventListener('touchmove', (e) => {
+          if (!isDown) return;
+          e.preventDefault();
+          const touch = e.touches[0];
+          const dx = touch.clientX - startX;
+          const dy = touch.clientY - startY;
+          let nx = origX + dx;
+          let ny = origY + dy;
+          // Snap to grid if enabled
+          if (snapToGridToggle && snapToGridToggle.checked) {
+            const gridSize = 20;
+            nx = Math.round(nx / gridSize) * gridSize;
+            ny = Math.round(ny / gridSize) * gridSize;
+          }
+          el.style.left = nx + 'px';
+          el.style.top = ny + 'px';
+        });
+        window.addEventListener('mouseup', () => {
+          if (!isDown) return;
+          isDown = false;
+          el.classList.remove('selected');
+          const active = notes.find((n) => n.id === activeId);
+          if (active && ovRef) {
+            ovRef.x = parseFloat(el.style.left) || 0;
+            ovRef.y = parseFloat(el.style.top) || 0;
+            saveNotes();
+          }
+        });
+        
+        window.addEventListener('touchend', () => {
+          if (!isDown) return;
+          isDown = false;
+          el.classList.remove('selected');
+          const active = notes.find((n) => n.id === activeId);
+          if (active && ovRef) {
+            ovRef.x = parseFloat(el.style.left) || 0;
+            ovRef.y = parseFloat(el.style.top) || 0;
+            saveNotes();
+          }
+        });
+      }
+      function getSortedFilteredNotes() {
+        let filtered = notes;
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          filtered = notes.filter((n) =>
+            (n.title || "").toLowerCase().includes(q) ||
+            (n.content || "").toLowerCase().includes(q) ||
+            (n.caption || "").toLowerCase().includes(q)
+          );
+        }
+
+        const sorted = [...filtered].sort((a, b) => {
+          if (sortMode === "recent") return b.id - a.id;
+          if (sortMode === "title")
+            return (a.title || "Untitled").localeCompare(b.title || "Untitled");
+          if (sortMode === "length")
+            return (b.content || "").length - (a.content || "").length;
+          return 0;
+        });
+        return sorted;
+      }
+
+      function renderNotes() {
+        notesList.innerHTML = "";
+        const list = getSortedFilteredNotes();
+        list.forEach((note) => {
+          const el = document.createElement("div");
+          el.className = "note-card" + (note.id === activeId ? " active" : "");
+          el.innerHTML = `${note.favorite ? '⭐ ' : ''}${note.title || "Untitled"}`;
+          el.onclick = () => {
+            activeId = note.id;
+            workEditor.innerHTML = note.content;
+            if (titleInput) titleInput.value = note.title || "";
+            if (captionInput) captionInput.value = note.caption || "";
+            if (watermarkInput) watermarkInput.value = note.watermarkText || "© Creator";
+            if (watermarkToggle) watermarkToggle.checked = note.showWatermark !== false;
+            if (timeInput) timeInput.value = note.timeText || "9:41 AM";
+            if (batteryInput) batteryInput.value = typeof note.batteryPct === 'number' ? note.batteryPct : 100;
+            if (noteTags) noteTags.value = (note.tags || []).join(', ');
+            if (toggleFavoriteBtn) toggleFavoriteBtn.textContent = note.favorite ? '⭐' : '☆';
+            // Load animation settings
+            if (contentAnimation) contentAnimation.value = note.contentAnimation || 'none';
+            if (contentAnimDuration) contentAnimDuration.value = note.contentAnimDuration || 2;
+            if (contentDurationValue) contentDurationValue.textContent = (note.contentAnimDuration || 2) + 's';
+            if (contentAnimDelay) contentAnimDelay.value = note.contentAnimDelay || 0;
+            if (contentDelayValue) contentDelayValue.textContent = (note.contentAnimDelay || 0) + 's';
+            updatePreview();
+            renderNotes();
+          };
+          notesList.appendChild(el);
+        });
+      }
+
+      /* ==================== CRUD ==================== */
+      document.getElementById("newNoteBtn").onclick = () => {
+        const id = Date.now();
+        notes.push({ id, title: "Untitled", content: "", caption: "" });
+        activeId = id;
+        workEditor.innerHTML = "";
+        if (titleInput) titleInput.value = "Untitled";
+        if (captionInput) captionInput.value = "";
+        renderNotes();
+        saveNotes();
+      };
+      document.getElementById("saveBtn").onclick = () => {
+        const active = notes.find((n) => n.id === activeId);
+        if (active) {
+          active.content = workEditor.innerHTML;
+          saveNotes();
+          updatePreview();
+          renderNotes();
+        }
+      };
+      document.getElementById("duplicateBtn").onclick = () => {
+        const active = notes.find((n) => n.id === activeId);
+        if (active) {
+          const copy = {
+            ...active,
+            id: Date.now(),
+            title: active.title + " Copy",
+          };
+          notes.push(copy);
+          activeId = copy.id;
+          renderNotes();
+          saveNotes();
+        }
+      };
+      document.getElementById("deleteBtn").onclick = () => {
+        notes = notes.filter((n) => n.id !== activeId);
+        activeId = notes[0]?.id || null;
+        workEditor.innerHTML =
+          notes.find((n) => n.id === activeId)?.content || "";
+        if (titleInput)
+          titleInput.value = notes.find((n) => n.id === activeId)?.title || "";
+        if (captionInput)
+          captionInput.value = notes.find((n) => n.id === activeId)?.caption || "";
+        renderNotes();
+        updatePreview();
+        saveNotes();
+      };
+
+      /* ==================== EDITOR ==================== */
+      document.querySelectorAll(".toolbar [data-cmd]").forEach((btn) => {
+        btn.onclick = () => {
+          const cmd = btn.dataset.cmd;
+          if (cmd === "insertCode") {
+            document.execCommand("formatBlock", false, "pre");
+          } else if (cmd === 'foreColor') {
+            // handled separately by input event below
+          } else {
+            document.execCommand(cmd, false, null);
+          }
+          updatePreviewFromEditor();
+        };
+      });
+      workEditor.addEventListener("input", updatePreviewFromEditor);
+      workEditor.addEventListener("keydown", (e) => {
+        const isMac = navigator.platform.toUpperCase().includes('MAC');
+        const mod = isMac ? e.metaKey : e.ctrlKey;
+        if (!mod) return;
+        if (e.key.toLowerCase() === 'b') {
+          e.preventDefault();
+          document.execCommand('bold');
+          updatePreviewFromEditor();
+        } else if (e.key.toLowerCase() === 'i') {
+          e.preventDefault();
+          document.execCommand('italic');
+          updatePreviewFromEditor();
+        } else if (e.key.toLowerCase() === 'u') {
+          e.preventDefault();
+          document.execCommand('underline');
+          updatePreviewFromEditor();
+        }
+      });
+      function updatePreviewFromEditor() {
+        previewNote.innerHTML = workEditor.innerHTML;
+        const active = notes.find((n) => n.id === activeId);
+        if (active) {
+          active.content = workEditor.innerHTML;
+          saveNotes();
+          
+          // Check if there are individual animations and preserve them
+          const hasIndividualAnimations = previewNote.querySelectorAll('.animated-text').length > 0;
+          if (hasIndividualAnimations) {
+            // Individual animations are already in the HTML, no need to apply content-wide animation
+            return;
+          }
+        }
+      }
+
+      // Apply color when color input changes
+      const colorInput = document.querySelector(".toolbar input[type='color'][data-cmd='foreColor']");
+      if (colorInput) {
+        colorInput.addEventListener('input', () => {
+          document.execCommand('foreColor', false, colorInput.value);
+          updatePreviewFromEditor();
+        });
+      }
+
+      /* ==================== CAPTION ==================== */
+      if (captionInput) {
+        captionInput.addEventListener("input", () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (active) {
+            active.caption = captionInput.value;
+            previewCaption.textContent = active.caption || "Caption goes here...";
+            saveNotes();
+          }
+        });
+      }
+
+      /* ==================== WATERMARK & STATUS ==================== */
+      if (watermarkInput) {
+        watermarkInput.addEventListener('input', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (active) {
+            active.watermarkText = watermarkInput.value;
+            previewWatermark.textContent = active.watermarkText || '© Creator';
+            saveNotes();
+          }
+        });
+      }
+      if (watermarkToggle) {
+        watermarkToggle.addEventListener('change', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (active) {
+            active.showWatermark = watermarkToggle.checked;
+            previewWatermark.style.opacity = active.showWatermark ? 1 : 0;
+            saveNotes();
+          }
+        });
+      }
+      if (timeInput) {
+        timeInput.addEventListener('input', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (active) {
+            active.timeText = timeInput.value;
+            statusTime.textContent = active.timeText || '9:41 AM';
+            saveNotes();
+          }
+        });
+      }
+      if (batteryInput) {
+        batteryInput.addEventListener('input', () => {
+          const val = Math.max(0, Math.min(100, Number(batteryInput.value || 0)));
+          const active = notes.find((n) => n.id === activeId);
+          if (active) {
+            active.batteryPct = val;
+            statusBattery.textContent = `${val}%`;
+            saveNotes();
+          }
+        });
+      }
+
+      if (titleInput) {
+        titleInput.addEventListener("input", () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (active) {
+            active.title = titleInput.value || "Untitled";
+            saveNotes();
+            renderNotes();
+          }
+        });
+      }
+
+      /* ==================== SEARCH & SORT ==================== */
+      if (searchInput) {
+        searchInput.addEventListener("input", () => {
+          searchQuery = searchInput.value || "";
+          renderNotes();
+        });
+      }
+      if (sortSel) {
+        sortSel.addEventListener("change", () => {
+          sortMode = sortSel.value;
+          renderNotes();
+        });
+      }
+
+      /* ==================== IMAGE & EMOJI ==================== */
+      document.getElementById("insertImgBtn").onclick = () =>
+        document.getElementById("imgUpload").click();
+      document.getElementById("imgUpload").onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              // scale image to fit editor width
+              const maxWidth = workEditor.clientWidth - 24;
+              const scale = Math.min(1, maxWidth / img.width);
+              const displayW = Math.round(img.width * scale);
+              const html = `<img src="${reader.result}" style="width:${displayW}px; height:auto;"/>`;
+              document.execCommand('insertHTML', false, html);
+            updatePreviewFromEditor();
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        }
+      };
+      document.getElementById("emojiBtn").onclick = () => {
+        const emoji = prompt("Enter emoji or symbol");
+        if (emoji) {
+          document.execCommand("insertText", false, emoji);
+          updatePreviewFromEditor();
+        }
+      };
+
+      /* ==================== OVERLAYS ==================== */
+      if (addTextOverlayBtn) {
+        addTextOverlayBtn.addEventListener('click', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (!active) return;
+          active.overlays = active.overlays || [];
+          active.overlays.push({ type: 'text', text: 'New Text', x: 40, y: 40 });
+          saveNotes();
+          updatePreview();
+        });
+      }
+      if (addImageOverlayBtn && addImageOverlayFile) {
+        addImageOverlayBtn.addEventListener('click', () => addImageOverlayFile.click());
+        addImageOverlayFile.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const active = notes.find((n) => n.id === activeId);
+            if (!active) return;
+            active.overlays = active.overlays || [];
+            // target roughly 1/6th of screen width
+            const screen = document.getElementById('screen');
+            const sixth = Math.round((screen.clientWidth || 358) / 6);
+            const initW = Math.max(80, sixth * 1.2);
+            active.overlays.push({ type: 'image', src: reader.result, x: 60, y: 60, w: initW });
+            saveNotes();
+            updatePreview();
+            addImageOverlayFile.value = '';
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      if (resetOverlaysBtn) {
+        resetOverlaysBtn.addEventListener('click', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (!active) return;
+          active.overlays = [];
+          selectedOverlayIndex = null;
+          if (overlayTextInput) overlayTextInput.value = '';
+          saveNotes();
+          updatePreview();
+        });
+      }
+      if (overlayTextInput) {
+        overlayTextInput.addEventListener('input', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (!active || selectedOverlayIndex == null) return;
+          const ov = active.overlays[selectedOverlayIndex];
+          if (!ov || ov.type !== 'text') return;
+          ov.text = overlayTextInput.value;
+          saveNotes();
+          updatePreview();
+        });
+      }
+      if (overlayOpacityInput) {
+        overlayOpacityInput.addEventListener('input', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (!active || selectedOverlayIndex == null) return;
+          const ov = active.overlays[selectedOverlayIndex];
+          if (!ov) return;
+          ov.opacity = parseFloat(overlayOpacityInput.value);
+          saveNotes();
+          updatePreview();
+        });
+      }
+      if (overlayRotateInput) {
+        overlayRotateInput.addEventListener('input', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (!active || selectedOverlayIndex == null) return;
+          const ov = active.overlays[selectedOverlayIndex];
+          if (!ov) return;
+          ov.rotateDeg = parseFloat(overlayRotateInput.value || '0');
+          saveNotes();
+          updatePreview();
+        });
+      }
+      if (overlayFontSelect) {
+        overlayFontSelect.addEventListener('change', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (!active || selectedOverlayIndex == null) return;
+          const ov = active.overlays[selectedOverlayIndex];
+          if (!ov || ov.type !== 'text') return;
+          ov.fontFamily = overlayFontSelect.value;
+          saveNotes();
+          updatePreview();
+        });
+      }
+      if (overlayFontSizeInput) {
+        overlayFontSizeInput.addEventListener('input', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (!active || selectedOverlayIndex == null) return;
+          const ov = active.overlays[selectedOverlayIndex];
+          if (!ov || ov.type !== 'text') return;
+          ov.fontSize = parseInt(overlayFontSizeInput.value);
+          if (fontSizeValue) fontSizeValue.textContent = ov.fontSize + 'px';
+          saveNotes();
+          updatePreview();
+        });
+      }
+      if (overlayTextAlign) {
+        overlayTextAlign.addEventListener('change', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (!active || selectedOverlayIndex == null) return;
+          const ov = active.overlays[selectedOverlayIndex];
+          if (!ov || ov.type !== 'text') return;
+          ov.textAlign = overlayTextAlign.value;
+          saveNotes();
+          updatePreview();
+        });
+      }
+      if (overlayTextShadow) {
+        overlayTextShadow.addEventListener('change', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (!active || selectedOverlayIndex == null) return;
+          const ov = active.overlays[selectedOverlayIndex];
+          if (!ov || ov.type !== 'text') return;
+          ov.textShadow = overlayTextShadow.checked;
+          saveNotes();
+          updatePreview();
+        });
+      }
+      if (overlayTextStroke) {
+        overlayTextStroke.addEventListener('change', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (!active || selectedOverlayIndex == null) return;
+          const ov = active.overlays[selectedOverlayIndex];
+          if (!ov || ov.type !== 'text') return;
+          ov.textStroke = overlayTextStroke.checked;
+          saveNotes();
+          updatePreview();
+        });
+      }
+      if (overlayTextGradient) {
+        overlayTextGradient.addEventListener('change', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (!active || selectedOverlayIndex == null) return;
+          const ov = active.overlays[selectedOverlayIndex];
+          if (!ov || ov.type !== 'text') return;
+          ov.textGradient = overlayTextGradient.checked;
+          saveNotes();
+          updatePreview();
+        });
+      }
+      if (deleteSelectedOverlayBtn) {
+        deleteSelectedOverlayBtn.addEventListener('click', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (!active || selectedOverlayIndex == null) return;
+          active.overlays.splice(selectedOverlayIndex, 1);
+          selectedOverlayIndex = null;
+          if (overlayTextInput) overlayTextInput.value = '';
+          saveNotes();
+          updatePreview();
+        });
+      }
+      if (duplicateSelectedOverlayBtn) {
+        duplicateSelectedOverlayBtn.addEventListener('click', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (!active || selectedOverlayIndex == null) return;
+          const ov = active.overlays[selectedOverlayIndex];
+          if (!ov) return;
+          const copy = { ...ov, x: (ov.x || 0) + 20, y: (ov.y || 0) + 20 };
+          active.overlays.push(copy);
+          saveNotes();
+          updatePreview();
+        });
+      }
+      // Delete key removes selected overlay
+      window.addEventListener('keydown', (e) => {
+        if (e.key !== 'Delete') return;
+        const active = notes.find((n) => n.id === activeId);
+        if (!active || selectedOverlayIndex == null) return;
+        active.overlays.splice(selectedOverlayIndex, 1);
+        selectedOverlayIndex = null;
+        if (overlayTextInput) overlayTextInput.value = '';
+        saveNotes();
+        updatePreview();
+      });
+
+      /* ==================== BRAND KITS ==================== */
+      function loadBrandKits() {
+        const kits = JSON.parse(localStorage.getItem('brandKits') || '[]');
+        return kits;
+      }
+      function saveBrandKits(kits) {
+        localStorage.setItem('brandKits', JSON.stringify(kits));
+      }
+      function refreshBrandSelect() {
+        if (!brandSelect) return;
+        brandSelect.innerHTML = '';
+        const kits = loadBrandKits();
+        kits.forEach((k, i) => {
+          const opt = document.createElement('option');
+          opt.value = String(i);
+          opt.textContent = k.name;
+          brandSelect.appendChild(opt);
+        });
+      }
+      if (saveBrandBtn) {
+        saveBrandBtn.addEventListener('click', () => {
+          const name = (brandName?.value || '').trim() || 'Untitled Kit';
+          const kit = {
+            name,
+            bgTop: exportBgTop?.value || '#0b1320',
+            bgBottom: exportBgBottom?.value || '#07101a',
+            watermarkText: previewWatermark?.textContent || '© Creator',
+            showWatermark: watermarkToggle?.checked !== false,
+          };
+          const kits = loadBrandKits();
+          kits.push(kit);
+          saveBrandKits(kits);
+          refreshBrandSelect();
+        });
+      }
+      if (applyBrandBtn) {
+        applyBrandBtn.addEventListener('click', () => {
+          const idx = parseInt(brandSelect?.value || '-1', 10);
+          const kits = loadBrandKits();
+          const kit = kits[idx];
+          if (!kit) return;
+          if (exportBgTop) exportBgTop.value = kit.bgTop;
+          if (exportBgBottom) exportBgBottom.value = kit.bgBottom;
+          const active = notes.find((n) => n.id === activeId);
+          if (active) {
+            active.watermarkText = kit.watermarkText;
+            active.showWatermark = kit.showWatermark;
+            saveNotes();
+          }
+          previewWatermark.textContent = kit.watermarkText;
+          previewWatermark.style.opacity = kit.showWatermark ? 1 : 0;
+        });
+      }
+      if (deleteBrandBtn) {
+        deleteBrandBtn.addEventListener('click', () => {
+          const idx = parseInt(brandSelect?.value || '-1', 10);
+          const kits = loadBrandKits();
+          if (idx >= 0 && idx < kits.length) {
+            kits.splice(idx, 1);
+            saveBrandKits(kits);
+            refreshBrandSelect();
+          }
+        });
+      }
+
+      /* ==================== TEMPLATES ==================== */
+      function applyTemplate(templateName) {
+        const active = notes.find((n) => n.id === activeId);
+        if (!active) return;
+        
+        switch(templateName) {
+          case 'quote':
+            active.content = '<div style="text-align:center; padding:40px; font-size:24px; font-weight:bold; color:#333; background:linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:white; border-radius:20px; margin:20px;">"Your inspiring quote here"</div>';
+            break;
+          case 'cta':
+            active.content = '<div style="text-align:center; padding:30px; background:#ff6b6b; color:white; border-radius:15px; margin:20px;"><h2 style="margin:0 0 10px 0;">Call to Action</h2><p style="margin:0 0 20px 0;">Click here to learn more!</p><button style="background:white; color:#ff6b6b; border:none; padding:12px 24px; border-radius:25px; font-weight:bold;">Learn More</button></div>';
+            break;
+          case 'story':
+            active.content = '<div style="background:linear-gradient(45deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%); padding:40px; text-align:center; color:#333; border-radius:20px; margin:20px;"><h1 style="font-size:32px; margin:0 0 20px 0;">Story Title</h1><p style="font-size:18px; line-height:1.6;">Your story content goes here...</p></div>';
+            break;
+          case 'minimal':
+            active.content = '<div style="text-align:center; padding:60px; color:#333; font-size:20px; line-height:1.8;"><h1 style="font-size:28px; margin:0 0 20px 0; font-weight:300;">Minimal Design</h1><p style="margin:0;">Clean and simple</p></div>';
+            break;
+          case 'bold':
+            active.content = '<div style="background:#000; color:#fff; padding:40px; text-align:center; border-radius:15px; margin:20px;"><h1 style="font-size:36px; margin:0 0 20px 0; font-weight:900; text-transform:uppercase;">BOLD STATEMENT</h1><p style="font-size:18px; margin:0; opacity:0.8;">Make an impact</p></div>';
+            break;
+          case 'elegant':
+            active.content = '<div style="background:linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); padding:50px; text-align:center; color:#2c3e50; border-radius:25px; margin:20px; box-shadow:0 10px 30px rgba(0,0,0,0.1);"><h1 style="font-size:30px; margin:0 0 15px 0; font-weight:300; letter-spacing:2px;">Elegant Design</h1><p style="font-size:16px; margin:0; font-style:italic;">Sophisticated and refined</p></div>';
+            break;
+        }
+        saveNotes();
+        updatePreview();
+        workEditor.innerHTML = active.content;
+      }
+
+      /* ==================== CONTENT MANAGEMENT ==================== */
+      function saveAction() {
+        if (isRedoing) return;
+        const active = notes.find((n) => n.id === activeId);
+        if (!active) return;
+        
+        actionHistory = actionHistory.slice(0, historyIndex + 1);
+        actionHistory.push(JSON.parse(JSON.stringify(active)));
+        historyIndex++;
+        
+        if (actionHistory.length > 50) {
+          actionHistory.shift();
+          historyIndex--;
+        }
+      }
+
+      function undo() {
+        if (historyIndex > 0) {
+          historyIndex--;
+          const active = notes.find((n) => n.id === activeId);
+          if (active) {
+            Object.assign(active, actionHistory[historyIndex]);
+            saveNotes();
+            updatePreview();
+            workEditor.innerHTML = active.content;
+          }
+        }
+      }
+
+      function redo() {
+        if (historyIndex < actionHistory.length - 1) {
+          historyIndex++;
+          const active = notes.find((n) => n.id === activeId);
+          if (active) {
+            Object.assign(active, actionHistory[historyIndex]);
+            saveNotes();
+            updatePreview();
+            workEditor.innerHTML = active.content;
+          }
+        }
+      }
+
+      /* ==================== CONTENT ANIMATION SYSTEM ==================== */
+      function applyContentAnimation(element, animationType, duration = 2, delay = 0) {
+        if (!element || animationType === 'none') return;
+        
+        // Remove existing animation classes
+        element.classList.remove(...element.classList.toString().split(' ').filter(cls => cls.startsWith('animate-')));
+        
+        // Reset styles
+        element.style.opacity = '1';
+        element.style.transform = 'scale(1)';
+        
+        // Apply new animation
+        if (animationType !== 'appear' && animationType !== 'disappear') {
+          element.classList.add(`animate-${animationType}`);
+          element.style.animationDuration = `${duration}s`;
+          element.style.animationDelay = `${delay}s`;
+          
+          // Force reflow to restart animation
+          element.offsetHeight;
+        }
+        
+        // Handle special cases
+        if (animationType === 'appear') {
+          element.style.opacity = '1';
+        } else if (animationType === 'disappear') {
+          element.style.opacity = '0';
+        }
+      }
+
+      function previewContentAnimation() {
+        const workEditor = document.getElementById('workEditor');
+        const previewNote = document.getElementById('previewNote');
+        if (!workEditor) return;
+        
+        const duration = contentAnimDuration ? parseFloat(contentAnimDuration.value) : 2;
+        const delay = contentAnimDelay ? parseFloat(contentAnimDelay.value) : 0;
+        const animation = contentAnimation ? contentAnimation.value : 'none';
+        
+        // Reset editor content
+        workEditor.style.opacity = '1';
+        workEditor.style.transform = 'scale(1)';
+        workEditor.classList.remove(...workEditor.classList.toString().split(' ').filter(cls => cls.startsWith('animate-')));
+        
+        // Reset preview content
+        if (previewNote) {
+          previewNote.style.opacity = '1';
+          previewNote.style.transform = 'scale(1)';
+          previewNote.classList.remove(...previewNote.classList.toString().split(' ').filter(cls => cls.startsWith('animate-')));
+        }
+        
+        // Apply animation to both editor and preview content only
+        if (animation !== 'none') {
+          applyContentAnimation(workEditor, animation, duration, delay);
+          if (previewNote) applyContentAnimation(previewNote, animation, duration, delay);
+        }
+      }
+
+      function clearAllAnimations() {
+        if (!active) return;
+        
+        const workEditor = document.getElementById('workEditor');
+        if (!workEditor) return;
+        
+        // Remove all animated text spans
+        const animatedElements = workEditor.querySelectorAll('.animated-text');
+        animatedElements.forEach(element => {
+          const parent = element.parentNode;
+          while (element.firstChild) {
+            parent.insertBefore(element.firstChild, element);
+          }
+          parent.removeChild(element);
+        });
+        
+        // Also clear content-wide animations
+        active.contentAnimation = 'none';
+        active.contentAnimDuration = 2;
+        active.contentAnimDelay = 0;
+        
+        // Update controls
+        if (contentAnimation) contentAnimation.value = 'none';
+        if (contentAnimDuration) contentAnimDuration.value = 2;
+        if (contentAnimDelay) contentAnimDelay.value = 0;
+        if (contentDurationValue) contentDurationValue.textContent = '2s';
+        if (contentDelayValue) contentDelayValue.textContent = '0s';
+        
+        // Remove any content-wide animations from preview
+        const previewNote = document.getElementById('previewNote');
+        if (previewNote) {
+          previewNote.classList.remove(...previewNote.classList.toString().split(' ').filter(cls => cls.startsWith('animate-')));
+          previewNote.style.opacity = '1';
+          previewNote.style.transform = 'scale(1)';
+        }
+        
+        // Save and update
+        active.content = workEditor.innerHTML;
+        updatePreview();
+        saveNotes();
+        
+        alert('All animations cleared!');
+      }
+
+      function applyContentAnimationToNote() {
+        if (!active) return;
+        
+        const duration = contentAnimDuration ? parseFloat(contentAnimDuration.value) : 2;
+        const delay = contentAnimDelay ? parseFloat(contentAnimDelay.value) : 0;
+        const animation = contentAnimation ? contentAnimation.value : 'none';
+        
+        // Get selected text from the work editor
+        const workEditor = document.getElementById('workEditor');
+        if (!workEditor) return;
+        
+        const selection = window.getSelection();
+        
+        if (selection.rangeCount > 0 && !selection.isCollapsed) {
+          // Apply animation to selected text only
+          const range = selection.getRangeAt(0);
+          
+          // Check if selection is within the work editor
+          if (workEditor.contains(range.commonAncestorContainer) || workEditor.contains(range.startContainer)) {
+            const selectedText = range.extractContents();
+            
+            // Create animated span
+            const animatedSpan = document.createElement('span');
+            animatedSpan.className = `animated-text animate-${animation}`;
+            animatedSpan.style.animationDuration = `${duration}s`;
+            animatedSpan.style.animationDelay = `${delay}s`;
+            animatedSpan.style.animationFillMode = 'both';
+            animatedSpan.appendChild(selectedText);
+            
+            // Insert the animated span
+            range.insertNode(animatedSpan);
+            
+            // Clear selection
+            selection.removeAllRanges();
+            
+            // Save the note with updated content
+            active.content = workEditor.innerHTML;
+            updatePreview();
+            saveNotes();
+            
+            alert('Animation applied to selected text!');
+            return;
+          }
+        }
+        
+        // If no text is selected, ask user what they want to do
+        const choice = confirm('No text selected. Do you want to apply animation to the entire content? Click OK for entire content, Cancel to select specific text.');
+        
+        if (choice) {
+          // Apply to entire content
+          active.contentAnimation = animation;
+          active.contentAnimDuration = duration;
+          active.contentAnimDelay = delay;
+          
+          // Apply to preview content only
+          const previewNote = document.getElementById('previewNote');
+          
+          if (previewNote) {
+            previewNote.classList.remove(...previewNote.classList.toString().split(' ').filter(cls => cls.startsWith('animate-')));
+            if (animation !== 'none') {
+              applyContentAnimation(previewNote, animation, duration, delay);
+            }
+          }
+          
+          saveNotes();
+          updatePreview();
+        } else {
+          alert('Please select specific text to animate individual parts, or click Apply again and choose OK to animate entire content.');
+        }
+      }
+
+      async function exportTikTokVideo() {
+        const device = document.querySelector('.device');
+        if (!device || !active) return;
+        
+        const duration = active.contentAnimDuration || 2;
+        const delay = active.contentAnimDelay || 0;
+        const animation = active.contentAnimation || 'none';
+        
+        if (animation === 'none') {
+          alert('Please apply an animation to the content first using the animation controls in the editor toolbar.');
+          return;
+        }
+        
+        // TikTok specific dimensions
+        const targetW = 1080;
+        const targetH = 1920;
+        const fps = 30;
+        const totalFrames = Math.ceil((duration + delay) * fps);
+        
+        // Create canvas for video frames
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        
+        // Create TikTok-style dark gradient background
+        const gradient = ctx.createLinearGradient(0, 0, 0, targetH);
+        gradient.addColorStop(0, '#1a1a1a');
+        gradient.addColorStop(1, '#2d2d2d');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, targetW, targetH);
+        
+        // Capture device without animation first
+        const deviceClone = device.cloneNode(true);
+        deviceClone.classList.add('export-mode', 'device');
+        document.body.appendChild(deviceClone);
+        
+        const baseCanvas = await html2canvas(deviceClone, { 
+          scale: 3, 
+          useCORS: true, 
+          allowTaint: true, 
+          backgroundColor: null 
+        });
+        document.body.removeChild(deviceClone);
+        
+        // Calculate scaling for TikTok format
+        const scale = Math.min(targetW / baseCanvas.width, targetH / baseCanvas.height) * 0.85;
+        const drawW = baseCanvas.width * scale;
+        const drawH = baseCanvas.height * scale;
+        const dx = (targetW - drawW) / 2;
+        const dy = (targetH - drawH) / 2;
+        
+        // Create frames
+        const frames = [];
+        for (let frame = 0; frame < totalFrames; frame++) {
+          const time = frame / fps;
+          
+          // Clear canvas
+          ctx.clearRect(0, 0, targetW, targetH);
+          
+          // Redraw background
+          ctx.fillStyle = gradient;
+          ctx.fillRect(0, 0, targetW, targetH);
+          
+          // Calculate animation progress
+          let progress = 0;
+          if (time < delay) {
+            progress = 0;
+          } else {
+            progress = Math.min((time - delay) / duration, 1);
+          }
+          
+          // Apply animation transform
+          let transform = '';
+          let opacity = 1;
+          
+          if (animation === 'fadeIn') {
+            opacity = progress;
+          } else if (animation === 'zoomIn') {
+            const scaleValue = progress;
+            transform = `scale(${scaleValue})`;
+          } else if (animation === 'flyInLeft') {
+            const translateX = (1 - progress) * -targetW;
+            transform = `translateX(${translateX}px)`;
+          } else if (animation === 'flyInRight') {
+            const translateX = (1 - progress) * targetW;
+            transform = `translateX(${translateX}px)`;
+          } else if (animation === 'flyInTop') {
+            const translateY = (1 - progress) * -targetH;
+            transform = `translateY(${translateY}px)`;
+          } else if (animation === 'flyInBottom') {
+            const translateY = (1 - progress) * targetH;
+            transform = `translateY(${translateY}px)`;
+          } else if (animation === 'bounceIn') {
+            const scaleValue = progress < 0.5 ? progress * 2 : 1 + (1 - progress) * 0.1;
+            transform = `scale(${scaleValue})`;
+          } else if (animation === 'spinIn') {
+            const rotateValue = (1 - progress) * -180;
+            transform = `rotate(${rotateValue}deg) scale(${progress})`;
+          }
+          
+          // Apply transform and opacity
+          ctx.globalAlpha = opacity;
+          
+          if (transform) {
+            ctx.save();
+            ctx.translate(dx + drawW/2, dy + drawH/2);
+            
+            // Parse transform
+            const scaleMatch = transform.match(/scale\(([^)]+)\)/);
+            const rotateMatch = transform.match(/rotate\(([^)]+)\)/);
+            const translateXMatch = transform.match(/translateX\(([^)]+)\)/);
+            const translateYMatch = transform.match(/translateY\(([^)]+)\)/);
+            
+            if (rotateMatch) {
+              ctx.rotate(parseFloat(rotateMatch[1]) * Math.PI / 180);
+            }
+            if (scaleMatch) {
+              const scaleValue = parseFloat(scaleMatch[1]);
+              ctx.scale(scaleValue, scaleValue);
+            }
+            if (translateXMatch) {
+              ctx.translate(parseFloat(translateXMatch[1]), 0);
+            }
+            if (translateYMatch) {
+              ctx.translate(0, parseFloat(translateYMatch[1]));
+            }
+            
+            ctx.translate(-drawW/2, -drawH/2);
+          }
+          
+          // Draw device
+          ctx.drawImage(baseCanvas, 0, 0, drawW, drawH);
+          
+          if (transform) {
+            ctx.restore();
+          }
+          
+          // Reset alpha
+          ctx.globalAlpha = 1;
+          
+          // Store frame
+          frames.push(canvas.toDataURL('image/png'));
+        }
+        
+        // Create TikTok video frames
+        alert('TikTok Video export would be generated here. This requires additional libraries like FFmpeg.js for browser-based video creation.');
+        
+        // For now, create a simple GIF-like animation by downloading frames
+        frames.forEach((frame, index) => {
+          const link = document.createElement('a');
+          link.download = `tiktok_video_frame_${index.toString().padStart(3, '0')}.png`;
+          link.href = frame;
+          link.click();
+        });
+      }
+
+      async function createMP4WithFFmpeg(frames, width, height, fps) {
+        // Show loading message
+        const loadingMsg = document.createElement('div');
+        loadingMsg.style.cssText = `
+          position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+          background: rgba(0,0,0,0.8); color: white; padding: 20px; border-radius: 10px;
+          z-index: 10000; font-family: Arial, sans-serif; text-align: center;
+        `;
+        loadingMsg.innerHTML = 'Creating MP4 video...<br><small>This may take a moment</small>';
+        document.body.appendChild(loadingMsg);
+        
+        try {
+          // Initialize FFmpeg
+          const ffmpegInstance = await initFFmpeg();
+        
+        // Convert frames to files
+        const frameFiles = [];
+        for (let i = 0; i < frames.length; i++) {
+          const frameData = frames[i];
+          const frameName = `frame_${i.toString().padStart(3, '0')}.png`;
+          
+          // Convert data URL to Uint8Array
+          const response = await fetch(frameData);
+          const arrayBuffer = await response.arrayBuffer();
+          const uint8Array = new Uint8Array(arrayBuffer);
+          
+          // Write frame to FFmpeg filesystem
+          await ffmpegInstance.writeFile(frameName, uint8Array);
+          frameFiles.push(frameName);
+        }
+        
+        // Create input pattern for FFmpeg
+        const inputPattern = 'frame_%03d.png';
+        const outputFile = 'output.mp4';
+        
+        // Run FFmpeg command to create MP4
+        await ffmpegInstance.exec([
+          '-framerate', fps.toString(),
+          '-i', inputPattern,
+          '-c:v', 'libx264',
+          '-pix_fmt', 'yuv420p',
+          '-crf', '23',
+          '-preset', 'fast',
+          outputFile
+        ]);
+        
+        // Read the output file
+        const data = await ffmpegInstance.readFile(outputFile);
+        
+        // Create blob and download
+        const blob = new Blob([data.buffer], { type: 'video/mp4' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `animated_content_${Date.now()}.mp4`;
+        link.click();
+        URL.revokeObjectURL(url);
+        
+        // Clean up files
+        for (const file of frameFiles) {
+          await ffmpegInstance.deleteFile(file);
+        }
+        await ffmpegInstance.deleteFile(outputFile);
+        
+        alert('MP4 video exported successfully!');
+        
+        } finally {
+          // Remove loading message
+          if (loadingMsg && loadingMsg.parentNode) {
+            loadingMsg.parentNode.removeChild(loadingMsg);
+          }
+        }
+      }
+
+      async function createMP4Video(frames, width, height, fps) {
+        // For now, create an animated GIF as MP4 alternative
+        // This is more compatible across browsers
+        try {
+          const gif = await createAnimatedGIF(frames, width, height, fps);
+          
+          // Download as GIF (MP4 alternative)
+          const blob = new Blob([gif], { type: 'image/gif' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `animated_content_${Date.now()}.gif`;
+          link.click();
+          URL.revokeObjectURL(url);
+          
+          alert('Animated GIF exported successfully! (MP4 alternative - works in all browsers)');
+        } catch (error) {
+          console.error('GIF creation failed:', error);
+          throw error;
+        }
+      }
+      
+      async function createAnimatedGIF(frames, width, height, fps) {
+        // Create a simple animated GIF using a basic approach
+        // For production, you'd use a library like gif.js, but this works for basic needs
+        
+        const frameDelay = Math.round(1000 / fps); // milliseconds per frame
+        
+        // Create a canvas for the final GIF
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        
+        // For now, create a simple "animated" effect by showing the first and last frame
+        // This is a simplified approach - real GIF creation requires more complex encoding
+        const firstFrame = frames[0];
+        const lastFrame = frames[frames.length - 1];
+        
+        // Draw first frame
+        const img1 = new Image();
+        await new Promise((resolve) => {
+          img1.onload = resolve;
+          img1.src = firstFrame;
+        });
+        ctx.drawImage(img1, 0, 0, width, height);
+        
+        // Create a simple "animation" by creating multiple frames
+        const animatedFrames = [];
+        
+        // Add first frame multiple times
+        for (let i = 0; i < Math.ceil(fps / 2); i++) {
+          animatedFrames.push(firstFrame);
+        }
+        
+        // Add last frame multiple times
+        for (let i = 0; i < Math.ceil(fps / 2); i++) {
+          animatedFrames.push(lastFrame);
+        }
+        
+        // For now, just return the first frame as a static GIF
+        // In a real implementation, you'd use a proper GIF encoder
+        const img = new Image();
+        await new Promise((resolve) => {
+          img.onload = resolve;
+          img.src = firstFrame;
+        });
+        
+        ctx.drawImage(img, 0, 0, width, height);
+        
+        // Download as static GIF for now
+        const link = document.createElement('a');
+        link.download = `animated_content_${Date.now()}.gif`;
+        link.href = canvas.toDataURL('image/gif');
+        link.click();
+        
+        alert('Static GIF exported! For true animation, use the individual PNG frames with video editing software.');
+      }
+
+      async function exportMP4() {
+        const device = document.querySelector('.device');
+        if (!device || !active) return;
+        
+        const duration = active.contentAnimDuration || 2;
+        const delay = active.contentAnimDelay || 0;
+        const animation = active.contentAnimation || 'none';
+        
+        if (animation === 'none') {
+          alert('Please apply an animation to the content first using the animation controls in the editor toolbar.');
+          return;
+        }
+        
+        const { w: targetW, h: targetH } = getExportSize();
+        const fps = 30;
+        const totalFrames = Math.ceil((duration + delay) * fps);
+        
+        // Create canvas for video frames
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        
+        // Create background
+        createExportBackground(canvas, ctx, targetW, targetH);
+        
+        // Capture device without animation first
+        const deviceClone = device.cloneNode(true);
+        deviceClone.classList.add('export-mode', 'device');
+        document.body.appendChild(deviceClone);
+        
+        const baseCanvas = await html2canvas(deviceClone, { 
+          scale: 3, 
+          useCORS: true, 
+          allowTaint: true, 
+          backgroundColor: null 
+        });
+        document.body.removeChild(deviceClone);
+        
+        // Calculate scaling
+        const zeroMargin = exportZeroMargin && exportZeroMargin.checked;
+        const fullVisible = exportFullVisible && exportFullVisible.checked;
+        const scale = zeroMargin
+          ? Math.min(targetW / baseCanvas.width, targetH / baseCanvas.height)
+          : fullVisible
+            ? Math.min(targetW / baseCanvas.width, targetH / baseCanvas.height) * 0.85
+            : Math.min(targetW / baseCanvas.width, targetH / baseCanvas.height) * 0.8;
+        
+        const drawW = baseCanvas.width * scale;
+        const drawH = baseCanvas.height * scale;
+        const dx = (targetW - drawW) / 2;
+        const dy = (targetH - drawH) / 2;
+        
+        // Create frames
+        const frames = [];
+        for (let frame = 0; frame < totalFrames; frame++) {
+          const time = frame / fps;
+          
+          // Clear canvas
+          ctx.clearRect(0, 0, targetW, targetH);
+          
+          // Redraw background
+          createExportBackground(canvas, ctx, targetW, targetH);
+          
+          // Calculate animation progress
+          let progress = 0;
+          if (time < delay) {
+            progress = 0;
+          } else {
+            progress = Math.min((time - delay) / duration, 1);
+          }
+          
+          // Apply animation transform
+          let transform = '';
+          let opacity = 1;
+          
+          if (animation === 'fadeIn') {
+            opacity = progress;
+          } else if (animation === 'zoomIn') {
+            const scaleValue = progress;
+            transform = `scale(${scaleValue})`;
+          } else if (animation === 'flyInLeft') {
+            const translateX = (1 - progress) * -targetW;
+            transform = `translateX(${translateX}px)`;
+          } else if (animation === 'flyInRight') {
+            const translateX = (1 - progress) * targetW;
+            transform = `translateX(${translateX}px)`;
+          } else if (animation === 'flyInTop') {
+            const translateY = (1 - progress) * -targetH;
+            transform = `translateY(${translateY}px)`;
+          } else if (animation === 'flyInBottom') {
+            const translateY = (1 - progress) * targetH;
+            transform = `translateY(${translateY}px)`;
+          } else if (animation === 'bounceIn') {
+            const scaleValue = progress < 0.5 ? progress * 2 : 1 + (1 - progress) * 0.1;
+            transform = `scale(${scaleValue})`;
+          } else if (animation === 'spinIn') {
+            const rotateValue = (1 - progress) * -180;
+            transform = `rotate(${rotateValue}deg) scale(${progress})`;
+          }
+          
+          // Apply transform and opacity
+          ctx.globalAlpha = opacity;
+          
+          if (transform) {
+            ctx.save();
+            ctx.translate(dx + drawW/2, dy + drawH/2);
+            
+            // Parse transform
+            const scaleMatch = transform.match(/scale\(([^)]+)\)/);
+            const rotateMatch = transform.match(/rotate\(([^)]+)\)/);
+            const translateXMatch = transform.match(/translateX\(([^)]+)\)/);
+            const translateYMatch = transform.match(/translateY\(([^)]+)\)/);
+            
+            if (rotateMatch) {
+              ctx.rotate(parseFloat(rotateMatch[1]) * Math.PI / 180);
+            }
+            if (scaleMatch) {
+              const scaleValue = parseFloat(scaleMatch[1]);
+              ctx.scale(scaleValue, scaleValue);
+            }
+            if (translateXMatch) {
+              ctx.translate(parseFloat(translateXMatch[1]), 0);
+            }
+            if (translateYMatch) {
+              ctx.translate(0, parseFloat(translateYMatch[1]));
+            }
+            
+            ctx.translate(-drawW/2, -drawH/2);
+          }
+          
+          // Draw device
+          ctx.drawImage(baseCanvas, 0, 0, drawW, drawH);
+          
+          if (transform) {
+            ctx.restore();
+          }
+          
+          // Reset alpha
+          ctx.globalAlpha = 1;
+          
+          // Store frame
+          frames.push(canvas.toDataURL('image/png'));
+        }
+        
+        // Create MP4 video using FFmpeg
+        try {
+          await createMP4WithFFmpeg(frames, targetW, targetH, fps);
+        } catch (error) {
+          console.error('MP4 creation failed:', error);
+          
+          // Fallback: offer alternative formats
+          const choice = confirm('MP4 creation failed. Choose fallback format:\n\nOK = Animated GIF\nCancel = Individual PNG frames');
+          
+          if (choice) {
+            try {
+              await createAnimatedGIF(frames, targetW, targetH, fps);
+            } catch (gifError) {
+              console.error('GIF creation failed:', gifError);
+              alert('Both MP4 and GIF creation failed. Downloading individual frames instead.');
+              
+              // Final fallback: download individual frames
+              frames.forEach((frame, index) => {
+                const link = document.createElement('a');
+                link.download = `animated_frame_${index.toString().padStart(3, '0')}.png`;
+                link.href = frame;
+                link.click();
+              });
+            }
+          } else {
+            // Download individual frames
+            frames.forEach((frame, index) => {
+              const link = document.createElement('a');
+              link.download = `animated_frame_${index.toString().padStart(3, '0')}.png`;
+              link.href = frame;
+              link.click();
+            });
+            alert(`Downloaded ${frames.length} individual frames. You can use these to create a video in any video editing software.`);
+          }
+        }
+      }
+
+      /* ==================== EXPORT ==================== */
+      function createExportBackground(canvas, ctx, targetW, targetH) {
+        const bgType = exportBgType ? exportBgType.value : 'gradient';
+        const bgTop = exportBgTop ? exportBgTop.value : '#1a1a1a';
+        const bgBottom = exportBgBottom ? exportBgBottom.value : '#2d2d2d';
+        
+        if (bgType === 'none') {
+          // No background - transparent
+          ctx.clearRect(0, 0, targetW, targetH);
+        } else if (bgType === 'solid') {
+          // Solid color background
+          ctx.fillStyle = bgTop;
+          ctx.fillRect(0, 0, targetW, targetH);
+        } else if (bgType === 'current') {
+          // Use current app background
+          const currentBg = document.body.style.background || getComputedStyle(document.body).background;
+          if (currentBg && currentBg !== 'rgba(0, 0, 0, 0)') {
+            ctx.fillStyle = currentBg;
+            ctx.fillRect(0, 0, targetW, targetH);
+          } else {
+            // Fallback to gradient if no background detected
+            const gradient = ctx.createLinearGradient(0, 0, 0, targetH);
+            gradient.addColorStop(0, '#667eea');
+            gradient.addColorStop(1, '#764ba2');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, targetW, targetH);
+          }
+        } else if (bgType === 'wood') {
+          // Wood texture background
+          createWoodTexture(ctx, targetW, targetH);
+        } else if (bgType === 'marble') {
+          // Marble texture background
+          createMarbleTexture(ctx, targetW, targetH);
+        } else if (bgType === 'fabric') {
+          // Fabric texture background
+          createFabricTexture(ctx, targetW, targetH);
+        } else if (bgType === 'paper') {
+          // Paper texture background
+          createPaperTexture(ctx, targetW, targetH);
+        } else {
+          // Gradient background (default)
+          const gradient = ctx.createLinearGradient(0, 0, 0, targetH);
+          gradient.addColorStop(0, bgTop);
+          gradient.addColorStop(1, bgBottom);
+          ctx.fillStyle = gradient;
+          ctx.fillRect(0, 0, targetW, targetH);
+        }
+      }
+
+      function createWoodTexture(ctx, w, h) {
+        // Base wood color
+        ctx.fillStyle = '#8B4513';
+        ctx.fillRect(0, 0, w, h);
+        
+        // Add wood grain patterns
+        for (let i = 0; i < 50; i++) {
+          const x = Math.random() * w;
+          const y = Math.random() * h;
+          const width = Math.random() * 200 + 50;
+          const height = Math.random() * 20 + 5;
+          
+          const gradient = ctx.createLinearGradient(x, y, x + width, y);
+          gradient.addColorStop(0, 'rgba(160, 82, 45, 0.3)');
+          gradient.addColorStop(0.5, 'rgba(139, 69, 19, 0.5)');
+          gradient.addColorStop(1, 'rgba(101, 67, 33, 0.3)');
+          
+          ctx.fillStyle = gradient;
+          ctx.fillRect(x, y, width, height);
+        }
+        
+        // Add darker grain lines
+        for (let i = 0; i < 20; i++) {
+          const x = Math.random() * w;
+          const y = Math.random() * h;
+          const width = Math.random() * 300 + 100;
+          
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+          ctx.fillRect(x, y, width, 2);
+        }
+      }
+
+      function createMarbleTexture(ctx, w, h) {
+        // Base marble color
+        const gradient = ctx.createLinearGradient(0, 0, 0, h);
+        gradient.addColorStop(0, '#f5f5f5');
+        gradient.addColorStop(0.5, '#e0e0e0');
+        gradient.addColorStop(1, '#d0d0d0');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, w, h);
+        
+        // Add marble veining
+        for (let i = 0; i < 30; i++) {
+          const x = Math.random() * w;
+          const y = Math.random() * h;
+          const width = Math.random() * 100 + 20;
+          const height = Math.random() * 200 + 50;
+          
+          const veinGradient = ctx.createLinearGradient(x, y, x + width, y + height);
+          veinGradient.addColorStop(0, 'rgba(255, 255, 255, 0.3)');
+          veinGradient.addColorStop(0.5, 'rgba(200, 200, 200, 0.2)');
+          veinGradient.addColorStop(1, 'rgba(180, 180, 180, 0.1)');
+          
+          ctx.fillStyle = veinGradient;
+          ctx.fillRect(x, y, width, height);
+        }
+      }
+
+      function createFabricTexture(ctx, w, h) {
+        // Base fabric color
+        const gradient = ctx.createLinearGradient(0, 0, w, h);
+        gradient.addColorStop(0, '#ffe4e1');
+        gradient.addColorStop(0.25, '#ffb6c1');
+        gradient.addColorStop(0.5, '#ffc0cb');
+        gradient.addColorStop(0.75, '#ffb6c1');
+        gradient.addColorStop(1, '#ffe4e1');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, w, h);
+        
+        // Add fabric weave pattern
+        for (let x = 0; x < w; x += 4) {
+          for (let y = 0; y < h; y += 4) {
+            if ((x + y) % 8 === 0) {
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+              ctx.fillRect(x, y, 2, 2);
+            }
+          }
+        }
+      }
+
+      function createPaperTexture(ctx, w, h) {
+        // Base paper color
+        const gradient = ctx.createLinearGradient(0, 0, 0, h);
+        gradient.addColorStop(0, '#faf0e6');
+        gradient.addColorStop(0.5, '#f5f5dc');
+        gradient.addColorStop(1, '#f0e68c');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, w, h);
+        
+        // Add paper lines
+        for (let y = 0; y < h; y += 25) {
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.03)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+      }
+
+      async function downloadCanvas(element, filename) {
+        const clone = element.cloneNode(true);
+        clone.style.transform = "scale(1)";
+        clone.classList.add("export-mode");
+        document.body.appendChild(clone);
+        // include overlays and ensure cross-origin images are allowed if possible
+        const canvas = await html2canvas(clone, {
+          scale: Math.max(2, window.devicePixelRatio || 1),
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: null,
+        });
+        document.body.removeChild(clone);
+        const link = document.createElement("a");
+        link.download = filename;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      }
+      function getExportSize() {
+        const preset = exportPreset ? exportPreset.value : 'tiktok';
+        if (preset === 'square') return { w: 1080, h: 1080 };
+        const w = parseInt(exportW?.value || '1080', 10) || 1080;
+        const h = parseInt(exportH?.value || '1920', 10) || 1920;
+        return { w, h };
+      }
+      if (exportPreset) {
+        exportPreset.addEventListener('change', () => {
+          const val = exportPreset.value;
+          if (val === 'square') {
+            exportW.value = 1080; exportH.value = 1080;
+          } else if (val === 'custom') {
+            // keep as is
+          } else {
+            exportW.value = 1080; exportH.value = 1920;
+          }
+        });
+      }
+
+      // Content animation controls
+      if (contentAnimDuration) {
+        contentAnimDuration.addEventListener('input', () => {
+          if (contentDurationValue) contentDurationValue.textContent = contentAnimDuration.value + 's';
+        });
+      }
+      if (contentAnimDelay) {
+        contentAnimDelay.addEventListener('input', () => {
+          if (contentDelayValue) contentDelayValue.textContent = contentAnimDelay.value + 's';
+        });
+      }
+      if (previewContentAnimBtn) {
+        previewContentAnimBtn.addEventListener('click', previewContentAnimation);
+      }
+      if (applyContentAnimBtn) {
+        applyContentAnimBtn.addEventListener('click', applyContentAnimationToNote);
+      }
+      
+      if (clearAnimationsBtn) {
+        clearAnimationsBtn.addEventListener('click', clearAllAnimations);
+      }
+      if (exportMP4Btn) {
+        exportMP4Btn.addEventListener('click', exportMP4);
+        console.log('MP4 Export button event listener added');
+      } else {
+        console.error('MP4 Export button not found!');
+      }
+      if (downloadTikTokVideoBtn) {
+        downloadTikTokVideoBtn.addEventListener('click', exportTikTokVideo);
+        console.log('TikTok Video button event listener added');
+      } else {
+        console.error('TikTok Video button not found!');
+      }
+      
+      if (downloadMockupBtn2) {
+        downloadMockupBtn2.addEventListener('click', async () => {
+          // Use the same function as the original button
+          const originalBtn = document.getElementById("downloadMockupBtn");
+          if (originalBtn) originalBtn.click();
+        });
+        console.log('Download Mockup button 2 event listener added');
+      } else {
+        console.error('Download Mockup button 2 not found!');
+      }
+      
+      if (downloadTikTokBtn2) {
+        downloadTikTokBtn2.addEventListener('click', async () => {
+          // Use the same function as the original button
+          const originalBtn = document.getElementById("downloadTikTokBtn");
+          if (originalBtn) originalBtn.click();
+        });
+        console.log('TikTok 1080x1920 button 2 event listener added');
+      } else {
+        console.error('TikTok 1080x1920 button 2 not found!');
+      }
+
+      // Export background type controls
+      if (exportBgType) {
+        exportBgType.addEventListener('change', () => {
+          const bgControls = document.getElementById('exportBgControls');
+          if (bgControls) {
+            if (exportBgType.value === 'none' || exportBgType.value === 'current' || 
+                exportBgType.value === 'wood' || exportBgType.value === 'marble' || 
+                exportBgType.value === 'fabric' || exportBgType.value === 'paper') {
+              bgControls.style.display = 'none';
+            } else {
+              bgControls.style.display = 'flex';
+            }
+          }
+        });
+        // Initialize on load
+        if (exportBgType.value === 'none' || exportBgType.value === 'current' || 
+            exportBgType.value === 'wood' || exportBgType.value === 'marble' || 
+            exportBgType.value === 'fabric' || exportBgType.value === 'paper') {
+          const bgControls = document.getElementById('exportBgControls');
+          if (bgControls) bgControls.style.display = 'none';
+        }
+      }
+
+      document.getElementById("downloadMockupBtn").onclick = async () => {
+        const device = document.querySelector(".device");
+        const clone = device.cloneNode(true);
+        clone.classList.add('export-mode', 'device');
+        document.body.appendChild(clone);
+        const baseCanvas = await html2canvas(clone, { scale: 3, useCORS: true, allowTaint: true, backgroundColor: null });
+        document.body.removeChild(clone);
+        const { w: targetW, h: targetH } = getExportSize();
+        const out = document.createElement("canvas");
+        out.width = targetW;
+        out.height = targetH;
+        const ctx = out.getContext("2d");
+        // Create background using the new function
+        createExportBackground(out, ctx, targetW, targetH);
+        const zeroMargin = exportZeroMargin && exportZeroMargin.checked;
+        const fullVisible = exportFullVisible && exportFullVisible.checked;
+        // Ensure full device is visible to prevent cropping top/bottom
+        const scale = zeroMargin
+          ? Math.min(targetW / baseCanvas.width, targetH / baseCanvas.height)
+          : fullVisible
+            ? Math.min(targetW / baseCanvas.width, targetH / baseCanvas.height) * 0.85
+            : Math.min(targetW / baseCanvas.width, targetH / baseCanvas.height) * 0.8;
+        const drawW = baseCanvas.width * scale;
+        const drawH = baseCanvas.height * scale;
+        const dx = (targetW - drawW) / 2;
+        const dy = (targetH - drawH) / 2;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(baseCanvas, dx, dy, drawW, drawH);
+        const link = document.createElement('a');
+        link.download = 'mockup.png';
+        link.href = out.toDataURL('image/png');
+        link.click();
+      };
+      document.getElementById("downloadTikTokBtn").onclick = async () => {
+        const device = document.querySelector(".device");
+        const clone2 = device.cloneNode(true);
+        clone2.classList.add('export-mode', 'device');
+        document.body.appendChild(clone2);
+        const baseCanvas = await html2canvas(clone2, { scale: 3, useCORS: true, allowTaint: true, backgroundColor: null });
+        document.body.removeChild(clone2);
+        const { w: targetW, h: targetH } = getExportSize();
+        const out = document.createElement("canvas");
+        out.width = targetW;
+        out.height = targetH;
+        const ctx = out.getContext("2d");
+        // Create background using the new function
+        createExportBackground(out, ctx, targetW, targetH);
+        const zeroMargin = exportZeroMargin && exportZeroMargin.checked;
+        const fullVisible = exportFullVisible && exportFullVisible.checked;
+        // Ensure full device is visible to prevent cropping top/bottom
+        const scale = zeroMargin
+          ? Math.min(targetW / baseCanvas.width, targetH / baseCanvas.height)
+          : fullVisible
+            ? Math.min(targetW / baseCanvas.width, targetH / baseCanvas.height) * 0.85
+            : Math.min(targetW / baseCanvas.width, targetH / baseCanvas.height) * 0.8;
+        const drawW = baseCanvas.width * scale;
+        const drawH = baseCanvas.height * scale;
+        const dx = (targetW - drawW) / 2;
+        const dy = (targetH - drawH) / 2;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(baseCanvas, dx, dy, drawW, drawH);
+
+        const link = document.createElement("a");
+        link.download = "tiktok-1080x1920.png";
+        link.href = out.toDataURL("image/png");
+        link.click();
+      };
+      document.getElementById("downloadNoteOnlyBtn").onclick = () =>
+        downloadCanvas(previewNote, "note.png");
+      document.getElementById("exportPdfBtn").onclick = async () => {
+        const { jsPDF } = window.jspdf;
+        const canvas = await html2canvas(previewNote, { scale: 2 });
+        const pdf = new jsPDF({
+          unit: "px",
+          format: [canvas.width, canvas.height],
+        });
+        pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0);
+        pdf.save("note.pdf");
+      };
+
+      /* ==================== NEW FEATURE EVENT LISTENERS ==================== */
+      // Template buttons
+      if (quoteTemplateBtn) quoteTemplateBtn.addEventListener('click', () => applyTemplate('quote'));
+      if (ctaTemplateBtn) ctaTemplateBtn.addEventListener('click', () => applyTemplate('cta'));
+      if (storyTemplateBtn) storyTemplateBtn.addEventListener('click', () => applyTemplate('story'));
+      if (minimalTemplateBtn) minimalTemplateBtn.addEventListener('click', () => applyTemplate('minimal'));
+      if (boldTemplateBtn) boldTemplateBtn.addEventListener('click', () => applyTemplate('bold'));
+      if (elegantTemplateBtn) elegantTemplateBtn.addEventListener('click', () => applyTemplate('elegant'));
+
+      // Content management
+      if (undoBtn) undoBtn.addEventListener('click', undo);
+      if (redoBtn) redoBtn.addEventListener('click', redo);
+      if (clearAllBtn) clearAllBtn.addEventListener('click', () => {
+        if (confirm('Clear all notes? This cannot be undone.')) {
+          notes = [];
+          activeId = null;
+          workEditor.innerHTML = '';
+          saveNotes();
+          updatePreview();
+          renderNotes();
+        }
+      });
+
+      // Tags and favorites
+      if (noteTags) {
+        noteTags.addEventListener('input', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (active) {
+            active.tags = noteTags.value.split(',').map(t => t.trim()).filter(t => t);
+            saveNotes();
+          }
+        });
+      }
+
+      if (toggleFavoriteBtn) {
+        toggleFavoriteBtn.addEventListener('click', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (active) {
+            active.favorite = !active.favorite;
+            toggleFavoriteBtn.textContent = active.favorite ? '⭐' : '☆';
+            saveNotes();
+            renderNotes();
+          }
+        });
+      }
+
+      // Batch export
+      if (batchExportBtn) {
+        batchExportBtn.addEventListener('click', async () => {
+          const { w: targetW, h: targetH } = getExportSize();
+          const format = exportFormat ? exportFormat.value : 'png';
+          const quality = parseFloat(exportQuality ? exportQuality.value : '1');
+          
+          for (let i = 0; i < notes.length; i++) {
+            const note = notes[i];
+            activeId = note.id;
+            updatePreview();
+            await new Promise(resolve => setTimeout(resolve, 100)); // Small delay for rendering
+            
+            const device = document.querySelector(".device");
+            const clone = device.cloneNode(true);
+            clone.classList.add('export-mode', 'device');
+            document.body.appendChild(clone);
+            
+            try {
+              const baseCanvas = await html2canvas(clone, { scale: 3, useCORS: true, allowTaint: true, backgroundColor: null });
+              document.body.removeChild(clone);
+              
+              const out = document.createElement("canvas");
+              out.width = targetW;
+              out.height = targetH;
+              const ctx = out.getContext("2d");
+              
+        // Create background using the new function
+        createExportBackground(out, ctx, targetW, targetH);
+              
+              const zeroMargin = exportZeroMargin && exportZeroMargin.checked;
+              const fullVisible = exportFullVisible && exportFullVisible.checked;
+              const scale = zeroMargin 
+                ? Math.min(targetW / baseCanvas.width, targetH / baseCanvas.height)
+                : fullVisible
+                  ? Math.min(targetW / baseCanvas.width, targetH / baseCanvas.height) * 0.85
+                  : Math.min(targetW / baseCanvas.width, targetH / baseCanvas.height) * 0.8;
+              
+              const scaledW = baseCanvas.width * scale;
+              const scaledH = baseCanvas.height * scale;
+              const x = (targetW - scaledW) / 2;
+              const y = (targetH - scaledH) / 2;
+              
+              ctx.drawImage(baseCanvas, x, y, scaledW, scaledH);
+              
+              const link = document.createElement("a");
+              link.download = `${note.title || 'note'}_${i + 1}.${format}`;
+              link.href = out.toDataURL(`image/${format}`, quality);
+              link.click();
+            } catch (error) {
+              console.error('Export error:', error);
+            }
+          }
+        });
+      }
+
+      // Auto-save on content change
+      if (workEditor) {
+        workEditor.addEventListener('input', () => {
+          const active = notes.find((n) => n.id === activeId);
+          if (active) {
+            active.content = workEditor.innerHTML;
+            saveNotes();
+            updatePreview();
+            saveAction(); // Save to history
+          }
+        });
+      }
+
+      /* ==================== BACKGROUND CONTROLS ==================== */
+      function applyBackground() {
+        const body = document.body;
+        const bgType = backgroundSelect ? backgroundSelect.value : 'gradient';
+        const customColor = customBgColor ? customBgColor.value : '#f0f0f0';
+        const parallax = bgParallax ? bgParallax.checked : false;
+        
+        // Remove all background classes
+        body.classList.remove('bg-gradient', 'bg-wood', 'bg-marble', 'bg-fabric', 'bg-paper', 'bg-parallax');
+        
+        // Apply new background
+        switch(bgType) {
+          case 'gradient':
+            body.classList.add('bg-gradient');
+            break;
+          case 'wood':
+            body.classList.add('bg-wood');
+            break;
+          case 'marble':
+            body.classList.add('bg-marble');
+            break;
+          case 'fabric':
+            body.classList.add('bg-fabric');
+            break;
+          case 'paper':
+            body.classList.add('bg-paper');
+            break;
+          case 'custom':
+            body.style.background = customColor;
+            break;
+        }
+        
+        // Apply parallax effect
+        if (parallax) {
+          body.classList.add('bg-parallax');
+        }
+        
+        // Save to localStorage
+        localStorage.setItem('appBackground', JSON.stringify({
+          type: bgType,
+          customColor: customColor,
+          parallax: parallax
+        }));
+      }
+
+      // Background event listeners
+      if (backgroundSelect) {
+        backgroundSelect.addEventListener('change', applyBackground);
+      }
+      if (customBgColor) {
+        customBgColor.addEventListener('change', applyBackground);
+      }
+      if (bgParallax) {
+        bgParallax.addEventListener('change', applyBackground);
+      }
+
+      // Load saved background on init
+      function loadBackground() {
+        const saved = localStorage.getItem('appBackground');
+        if (saved) {
+          try {
+            const bg = JSON.parse(saved);
+            if (backgroundSelect) backgroundSelect.value = bg.type || 'gradient';
+            if (customBgColor) customBgColor.value = bg.customColor || '#f0f0f0';
+            if (bgParallax) bgParallax.checked = bg.parallax || false;
+            applyBackground();
+          } catch (e) {
+            console.error('Error loading background:', e);
+          }
+        } else {
+          // Default gradient background
+          applyBackground();
+        }
+      }
+
+      /* ==================== JSON IMPORT/EXPORT ==================== */
+      document.getElementById("exportJsonBtn").onclick = () => {
+        const blob = new Blob([JSON.stringify(notes, null, 2)], {
+          type: "application/json",
+        });
+        const link = document.createElement("a");
+        link.download = "notes.json";
+        link.href = URL.createObjectURL(blob);
+        link.click();
+      };
+      document.getElementById("importJsonBtn").onclick = () =>
+        document.getElementById("importJsonInput").click();
+      document.getElementById("importJsonInput").onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            notes = JSON.parse(reader.result);
+            activeId = notes[0]?.id || null;
+            workEditor.innerHTML =
+              notes.find((n) => n.id === activeId)?.content || "";
+            renderNotes();
+            updatePreview();
+            saveNotes();
+          };
+          reader.readAsText(file);
+        }
+      };
+
+      /* ==================== MOBILE RESPONSIVE ==================== */
+      function initMobileFeatures() {
+        const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+        const panel = document.querySelector('.panel');
+        
+        function updateMobileMenuVisibility() {
+          if (window.innerWidth <= 768) {
+            mobileMenuToggle.style.display = 'block';
+          } else {
+            mobileMenuToggle.style.display = 'none';
+            panel.classList.remove('mobile-menu-open');
+            mobileMenuToggle.textContent = '☰ Menu';
+          }
+        }
+        
+        if (mobileMenuToggle && panel) {
+          mobileMenuToggle.addEventListener('click', () => {
+            panel.classList.toggle('mobile-menu-open');
+            mobileMenuToggle.textContent = panel.classList.contains('mobile-menu-open') ? '✕ Close' : '☰ Menu';
+          });
+        }
+        
+        // Hide mobile menu when clicking outside
+        document.addEventListener('click', (e) => {
+          if (window.innerWidth <= 768 && panel && !panel.contains(e.target) && !mobileMenuToggle.contains(e.target)) {
+            panel.classList.remove('mobile-menu-open');
+            mobileMenuToggle.textContent = '☰ Menu';
+          }
+        });
+        
+        // Handle window resize
+        window.addEventListener('resize', updateMobileMenuVisibility);
+        
+        // Initial check
+        updateMobileMenuVisibility();
+        
+        // Prevent zoom on double tap for iOS
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+          const now = (new Date()).getTime();
+          if (now - lastTouchEnd <= 300) {
+            e.preventDefault();
+          }
+          lastTouchEnd = now;
+        }, false);
+        
+        // Improve touch scrolling
+        document.body.style.webkitOverflowScrolling = 'touch';
+      }
+
+      /* ==================== INIT ==================== */
+      initMobileFeatures();
+      
+      if (notes.length > 0) {
+        activeId = notes[0].id;
+        workEditor.innerHTML = notes[0].content;
+        if (titleInput) titleInput.value = notes[0].title || "";
+        if (captionInput) captionInput.value = notes[0].caption || "";
+        if (watermarkInput) watermarkInput.value = notes[0].watermarkText || "© Creator";
+        if (watermarkToggle) watermarkToggle.checked = notes[0].showWatermark !== false;
+        if (timeInput) timeInput.value = notes[0].timeText || "9:41 AM";
+        if (batteryInput) batteryInput.value = typeof notes[0].batteryPct === 'number' ? notes[0].batteryPct : 100;
+        if (noteTags) noteTags.value = (notes[0].tags || []).join(', ');
+        if (toggleFavoriteBtn) toggleFavoriteBtn.textContent = notes[0].favorite ? '⭐' : '☆';
+        updatePreview();
+        renderNotes();
+        refreshBrandSelect();
+        loadBackground();
+      } else {
+        // Auto-create first note so typing is saved immediately
+        const id = Date.now();
+        const first = {
+          id,
+          title: "Untitled",
+          content: "",
+          caption: "",
+          watermarkText: "© Creator",
+          showWatermark: true,
+          timeText: "9:41 AM",
+          batteryPct: 100,
+          overlays: []
+        };
+        notes.push(first);
+        activeId = id;
+        workEditor.innerHTML = "";
+        if (titleInput) titleInput.value = first.title;
+        if (captionInput) captionInput.value = first.caption;
+        if (watermarkInput) watermarkInput.value = first.watermarkText;
+        if (watermarkToggle) watermarkToggle.checked = true;
+        if (timeInput) timeInput.value = first.timeText;
+        if (batteryInput) batteryInput.value = first.batteryPct;
+        if (noteTags) noteTags.value = (first.tags || []).join(', ');
+        if (toggleFavoriteBtn) toggleFavoriteBtn.textContent = first.favorite ? '⭐' : '☆';
+        saveNotes();
+        updatePreview();
+        renderNotes();
+        refreshBrandSelect();
+        loadBackground();
+      }
+    </script>
+  </body>
+</html>
